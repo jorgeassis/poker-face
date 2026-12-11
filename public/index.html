@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>Poker Face</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <div id="wakeOverlay" hidden>
+    <div class="wake-spinner"></div>
+    <p>A acordar o servidor…</p>
+  </div>
+
+  <div id="lobby">
+    <div id="logo" class="entrance-hidden">
+      <svg id="logoIcon" viewBox="0 0 296.772928 296.844063" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="logoGradient" x1="10%" y1="0%" x2="90%" y2="100%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="55%" stop-color="#f0f0f5" />
+            <stop offset="100%" stop-color="#c7c7d2" />
+          </linearGradient>
+        </defs>
+        <g transform="translate(-64.017180,352.844063) scale(0.100000,-0.100000)" fill="url(#logoGradient)" stroke="none">
+          <path d="M2010 3514 c-38 -14 -129 -100 -601 -573 -473 -472 -566 -569 -614
+-644 -111 -172 -155 -312 -155 -495 0 -118 19 -209 62 -310 95 -218 277 -385
+505 -464 73 -26 108 -32 209 -36 219 -8 393 48 581 189 29 21 55 39 57 39 9 0
+-33 -101 -67 -160 -60 -108 -148 -210 -262 -304 -88 -73 -95 -82 -95 -122 0
+-23 8 -39 26 -53 26 -21 37 -21 465 -21 l438 0 27 23 c44 38 38 83 -17 127
+-188 151 -309 307 -380 489 -12 31 2 25 77 -31 78 -59 124 -84 214 -120 473
+-188 999 96 1110 599 35 158 18 322 -50 486 -67 162 -97 196 -684 785 -303
+304 -571 565 -595 580 -56 33 -180 41 -251 16z" />
+        </g>
+      </svg>
+    </div>
+    <h1 id="title" class="entrance-hidden">POKER FACE</h1>
+    <p id="tagline" class="tagline entrance-hidden">You laugh, you lose.</p>
+
+    <div id="startScreen" class="start-screen">
+      <button class="btn btn-primary entrance-hidden" id="btn1v1">1v1</button>
+      <button class="btn btn-secondary entrance-hidden" id="btnAbout">Sobre</button>
+    </div>
+
+    <div id="menuScreen" hidden>
+      <div class="lobby-card" id="createCard">
+        <h2>Criar sala</h2>
+        <button class="btn btn-primary" id="btnCreate">Criar sala nova</button>
+      </div>
+
+      <div id="roomCard" class="lobby-card" hidden>
+        <h2>A tua sala</h2>
+        <div id="roomCodeDisplay">----</div>
+        <div class="lobby-status" id="lobbyStatus">À espera do outro jogador…</div>
+      </div>
+
+      <div class="lobby-card" id="joinCard">
+        <h2>Entrar numa sala</h2>
+        <input id="inputCode" maxlength="4" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off" />
+        <button class="btn btn-secondary" id="btnJoin">Entrar</button>
+      </div>
+
+      <div class="lobby-error" id="lobbyError"></div>
+    </div>
+  </div>
+
+  <div id="game" hidden>
+    <div class="game-timer" id="gameTimer">1:00</div>
+
+    <div class="camera-pane top" id="paneTop">
+      <video id="videoTop" autoplay playsinline></video>
+      <div class="label" id="labelTop">Jogador 1</div>
+      <div class="laugh-dot" id="dotTop"></div>
+    </div>
+
+    <div class="center-bar">
+      <div class="bar-track">
+        <div class="bar-fill-p1" id="barFillP1" style="width:50%"></div>
+        <div class="bar-fill-p2" id="barFillP2" style="width:50%"></div>
+      </div>
+      <div class="turn-info" id="turnInfo">—</div>
+      <div class="timer-ring" id="timerRing"></div>
+    </div>
+
+    <div class="camera-pane bottom" id="paneBottom">
+      <video id="videoBottom" autoplay playsinline></video>
+      <div class="label" id="labelBottom">Jogador 2</div>
+      <div class="laugh-dot" id="dotBottom"></div>
+    </div>
+
+    <div class="hint" id="hint"></div>
+  </div>
+
+  <div class="overlay" id="overlayCountdown" hidden>
+    <div class="countdown-number" id="countdownNumber">3</div>
+    <div>Prepara a cara mais séria possível…</div>
+  </div>
+
+  <div class="overlay" id="overlayGameover" hidden>
+    <div class="gameover-title" id="gameoverTitle">Fim de jogo</div>
+    <div class="gameover-winner" id="gameoverWinner"></div>
+    <button class="btn btn-primary" id="btnRematch">Jogar outra vez</button>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/face-api.min.js"></script>
+  <script src="js/detect.js"></script>
+  <script src="js/webrtc.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

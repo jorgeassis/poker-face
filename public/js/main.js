@@ -1,0 +1,453 @@
+(() => {
+  const socket = io();
+
+  const el = (id) => document.getElementById(id);
+  const lobby = el('lobby');
+  const logo = el('logo');
+  const wakeOverlay = el('wakeOverlay');
+  const title = el('title');
+  const tagline = el('tagline');
+  const btn1v1 = el('btn1v1');
+  const btnAbout = el('btnAbout');
+  const startScreen = el('startScreen');
+  const menuScreen = el('menuScreen');
+  const game = el('game');
+  const roomCard = el('roomCard');
+  const roomCodeDisplay = el('roomCodeDisplay');
+  const lobbyStatus = el('lobbyStatus');
+  const lobbyError = el('lobbyError');
+  const inputCode = el('inputCode');
+
+  const paneTop = el('paneTop');
+  const paneBottom = el('paneBottom');
+  const videoTop = el('videoTop');
+  const videoBottom = el('videoBottom');
+  const labelTop = el('labelTop');
+  const labelBottom = el('labelBottom');
+  const dotTop = el('dotTop');
+  const dotBottom = el('dotBottom');
+  const barFillP1 = el('barFillP1');
+  const barFillP2 = el('barFillP2');
+  const turnInfo = el('turnInfo');
+  const timerRing = el('timerRing');
+  const gameTimer = el('gameTimer');
+  const hint = el('hint');
+
+  const overlayCountdown = el('overlayCountdown');
+  const countdownNumber = el('countdownNumber');
+  const overlayGameover = el('overlayGameover');
+  const gameoverTitle = el('gameoverTitle');
+  const gameoverWinner = el('gameoverWinner');
+
+  let role = null; // 'p1' | 'p2'
+  let localDetector = null;
+  let peer = null;
+
+  const other = (r) => (r === 'p1' ? 'p2' : 'p1');
+  const myPane = () => (role === 'p1' ? paneTop : paneBottom);
+  const otherPane = () => (role === 'p1' ? paneBottom : paneTop);
+  const myVideo = () => (role === 'p1' ? videoTop : videoBottom);
+  const otherVideo = () => (role === 'p1' ? videoBottom : videoTop);
+
+  function showError(msg) {
+    lobbyError.textContent = msg;
+  }
+
+  // Técnica FLIP: mede a posição antes/depois de uma mudança de layout e anima
+  // a diferença, para elementos vizinhos deslizarem suavemente em vez de saltar.
+  // Com { fadeOut: true } o elemento continua a deslizar/desfocar, mas também
+  // desaparece (com um pequeno abanão), em vez de ficar cortado quando deixa de
+  // haver espaço para ele.
+  function slideToNewPosition(el, firstRect, opts = {}) {
+    // Com deltaY explícito (ex: o logo, que já saiu do fluxo e por isso não
+    // tem uma posição "natural" própria para medir), usa-se esse valor em
+    // vez de o calcular a partir de firstRect/posição atual.
+    const deltaY = opts.deltaY != null ? opts.deltaY : firstRect.top - el.getBoundingClientRect().top;
+    if (!deltaY && !opts.fadeOut) return;
+
+    // Preserva o filtro de repouso do próprio elemento (ex: o drop-shadow do
+    // logo) ao lado do blur, para a lista de filtros ter sempre a mesma
+    // estrutura nos dois lados da transição e conseguir interpolar o blur.
+    const restFilter = getComputedStyle(el).filter;
+    const baseFilter = restFilter === 'none' ? '' : restFilter;
+
+    el.style.transition = 'none';
+    el.style.transform = `translateY(${deltaY}px)${opts.fadeOut ? ' rotate(-8deg) scale(0.82)' : ''}`;
+    el.style.filter = `blur(6px)${baseFilter ? ' ' + baseFilter : ''}`;
+    if (opts.fadeOut) el.style.opacity = '1';
+    el.getBoundingClientRect(); // força reflow antes de ligar a transição
+
+    requestAnimationFrame(() => {
+      el.style.transition = `transform 1.1s cubic-bezier(0.22, 0.61, 0.36, 1), filter 1.1s ease${opts.fadeOut ? ', opacity 1.1s ease' : ''}`;
+      el.style.transform = '';
+      el.style.filter = `blur(0px)${baseFilter ? ' ' + baseFilter : ''}`;
+      if (opts.fadeOut) el.style.opacity = '0';
+    });
+
+    el.addEventListener(
+      'transitionend',
+      () => {
+        el.style.transition = '';
+        el.style.filter = '';
+        if (opts.fadeOut) {
+          el.hidden = true;
+          // Larga o "position: fixed" que o tirou do fluxo (ver btnCreate) e
+          // o opacity:0 inline, para se reaparecer mais tarde
+          // (revertRoomCard) voltar a ser um elemento normal da coluna, em
+          // vez de ficar preso invisível quando a animação de entrada
+          // seguinte acabar e a classe for removida.
+          el.style.position = '';
+          el.style.left = '';
+          el.style.top = '';
+          el.style.width = '';
+          el.style.height = '';
+          el.style.margin = '';
+          el.style.opacity = '';
+        }
+      },
+      { once: true }
+    );
+  }
+
+  // Elementos diretos de um contentor, exceto os indicados.
+  function childrenExcept(container, excludeEls) {
+    const excluded = Array.isArray(excludeEls) ? excludeEls : excludeEls ? [excludeEls] : [];
+    return Array.from(container.children).filter((c) => !excluded.includes(c));
+  }
+
+  // Anima uma lista de elementos para a sua nova posição depois de changeFn
+  // alterar o layout. Cada entrada pode ser um elemento (animação normal) ou
+  // um par [elemento, opts] para passar opções a slideToNewPosition.
+  function animateReflow(entries, changeFn) {
+    const normalized = entries.map((e) => (Array.isArray(e) ? e : [e, {}]));
+    const firstRects = normalized.map(([e]) => e.getBoundingClientRect());
+    changeFn();
+    normalized.forEach(([e, opts], i) => slideToNewPosition(e, firstRects[i], opts));
+  }
+
+  // Dispara (ou reinicia) a animação de entrada "glass swoosh" de um balão.
+  function playGlassSwoosh(card) {
+    card.classList.remove('swoosh-in');
+    void card.offsetWidth;
+    card.classList.add('swoosh-in');
+  }
+
+  // Dispara a animação de saída do balão; só ao fim dela é que onDone esconde
+  // o balão e repõe o resto da página (para não cortar a animação a meio).
+  function playGlassSwooshOut(card, onDone) {
+    card.classList.remove('swoosh-out');
+    void card.offsetWidth;
+    card.classList.add('swoosh-out');
+    card.addEventListener(
+      'animationend',
+      () => {
+        card.classList.remove('swoosh-out');
+        onDone();
+      },
+      { once: true }
+    );
+  }
+
+  // Esconde de novo "A tua sala" (ex: criámos uma sala e depois entrámos
+  // noutra) e volta tudo ao estado normal: o logo reaparece e o título/
+  // tagline/balões deslizam suavemente para a posição de 2 balões, tal como
+  // tinham deslizado para cima quando a sala apareceu.
+  function revertRoomCard() {
+    if (roomCard.hidden) return;
+    playGlassSwooshOut(roomCard, () => {
+      animateReflow([
+        ...childrenExcept(lobby, [startScreen, menuScreen, logo]),
+        ...childrenExcept(menuScreen, roomCard),
+      ], () => { roomCard.hidden = true; });
+
+      logo.hidden = false;
+      logo.classList.remove('logo-swoosh-in');
+      void logo.offsetWidth;
+      logo.classList.add('logo-swoosh-in');
+    });
+  }
+
+  // Remove sempre a classe no fim da animação, para que possa voltar a ser
+  // despoletada do zero no próximo clique, mesmo a meio de uma animação anterior.
+  // Para as animações de entrada (fade-up-in / logo-swoosh-in) isto também
+  // larga o filter que a animação ficou a segurar (fill-mode: both), para
+  // não deixar nenhum resíduo de blur depois de tudo assentar.
+  lobby.addEventListener('animationend', (e) => {
+    if (e.target.classList.contains('swoosh-in')) e.target.classList.remove('swoosh-in');
+    if (e.target.classList.contains('fade-up-in')) e.target.classList.remove('fade-up-in');
+    if (e.target.classList.contains('logo-swoosh-in')) e.target.classList.remove('logo-swoosh-in');
+  });
+
+  // ---------- Arranque / "a acordar o servidor" ----------
+  // Em hosting gratuito (ex: Render) o servidor adormece sem uso e demora
+  // uns 30-50s a responder ao primeiro pedido depois disso. Só mostramos o
+  // ecrã de "a acordar" se a ligação ao socket demorar mesmo — num servidor
+  // já acordado (ou em localhost) isto nunca chega a aparecer.
+  let entranceStarted = false;
+  function playEntrance() {
+    if (entranceStarted) return;
+    entranceStarted = true;
+    logo.classList.remove('entrance-hidden');
+    logo.classList.add('logo-swoosh-in');
+    [title, tagline, btn1v1, btnAbout].forEach((e) => {
+      e.classList.remove('entrance-hidden');
+      e.classList.add('fade-up-in');
+    });
+  }
+
+  const wakeTimer = setTimeout(() => {
+    wakeOverlay.hidden = false;
+    requestAnimationFrame(() => wakeOverlay.classList.add('show'));
+  }, 700);
+
+  socket.on('connect', () => {
+    clearTimeout(wakeTimer);
+    if (!wakeOverlay.hidden) {
+      wakeOverlay.classList.remove('show');
+      wakeOverlay.addEventListener('transitionend', () => { wakeOverlay.hidden = true; }, { once: true });
+    }
+    playEntrance();
+  });
+
+  // ---------- Ecrã inicial ----------
+  el('btn1v1').addEventListener('click', () => {
+    // O logo/título/tagline deslizam suavemente para a nova posição (mais
+    // acima), em vez de saltarem, enquanto os balões do menu aparecem com
+    // o mesmo desfoque de vidro do balão "A tua sala".
+    animateReflow(childrenExcept(lobby, [startScreen, menuScreen]), () => {
+      startScreen.hidden = true;
+      menuScreen.hidden = false;
+    });
+
+    playGlassSwoosh(createCard);
+    playGlassSwoosh(joinCard);
+  });
+
+  el('btnAbout').addEventListener('click', () => {
+    // Por fazer.
+  });
+
+  // ---------- Lobby ----------
+  el('btnCreate').addEventListener('click', () => {
+    showError('');
+    socket.emit('create-room', {}, (res) => {
+      if (!res.ok) return showError(res.error || 'Não foi possível criar a sala.');
+      role = res.role;
+
+      if (roomCard.hidden) {
+        // O logo deixa de caber assim que a 3ª bolha aparece. Em vez de
+        // ficar cortado no topo, desaparece com desfoque — mas o espaço que
+        // ele ocupava só podia colapsar quando o seu próprio fade acabasse
+        // (~1.1s depois), fazendo o resto da tela "saltar" mais um bocado
+        // de repente nesse momento. Por isso tira-se já o logo do fluxo
+        // (fixed na posição exata onde estava) antes de medir o resto: o
+        // espaço dele desaparece já na mesma reflow que tudo o resto, e o
+        // logo continua a deslizar/desfocar por cima, como um overlay.
+        const normalEls = [
+          ...childrenExcept(lobby, [startScreen, menuScreen, logo]),
+          ...childrenExcept(menuScreen, roomCard),
+        ];
+        const firstRects = normalEls.map((e) => e.getBoundingClientRect());
+        const logoRect = logo.hidden ? null : logo.getBoundingClientRect();
+
+        if (logoRect) {
+          logo.style.position = 'fixed';
+          logo.style.left = `${logoRect.left}px`;
+          logo.style.top = `${logoRect.top}px`;
+          logo.style.width = `${logoRect.width}px`;
+          logo.style.height = `${logoRect.height}px`;
+          logo.style.margin = '0';
+        }
+
+        roomCard.hidden = false;
+
+        // O título é o elemento seguinte na coluna: usa-se o deslocamento
+        // dele para o logo (que já saiu do fluxo) continuar a acompanhar o
+        // mesmo movimento para cima enquanto desaparece.
+        const columnDeltaY = logoRect ? firstRects[0].top - normalEls[0].getBoundingClientRect().top : 0;
+
+        normalEls.forEach((e, i) => slideToNewPosition(e, firstRects[i]));
+        if (logoRect) slideToNewPosition(logo, null, { fadeOut: true, deltaY: columnDeltaY });
+      }
+
+      roomCodeDisplay.textContent = res.code;
+      lobbyStatus.textContent = 'À espera do outro jogador entrar com este código…';
+
+      // reinicia sempre a animação de entrada, mesmo que já estivesse a meio
+      playGlassSwoosh(roomCard);
+    });
+  });
+
+  inputCode.addEventListener('input', () => {
+    inputCode.value = inputCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  });
+
+  const createCard = el('createCard');
+  const joinCard = el('joinCard');
+
+  function setJoinFocusState(active) {
+    joinCard.classList.toggle('card-focused', active);
+    createCard.classList.toggle('card-dimmed', active);
+    roomCard.classList.toggle('card-dimmed', active && !roomCard.hidden);
+  }
+
+  inputCode.addEventListener('focus', () => setJoinFocusState(true));
+
+  inputCode.addEventListener('blur', () => setJoinFocusState(false));
+
+  inputCode.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      inputCode.blur();
+      el('btnJoin').click();
+    }
+  });
+
+  el('btnJoin').addEventListener('click', () => {
+    showError('');
+    const code = inputCode.value.trim();
+    if (!code) return showError('Introduz o código da sala.');
+    socket.emit('join-room', { code }, (res) => {
+      if (!res.ok) return showError(res.error || 'Não foi possível entrar na sala.');
+      role = res.role;
+      revertRoomCard();
+    });
+  });
+
+  socket.on('player-joined', () => setupMedia());
+
+  // ---------- Configuração de câmara + WebRTC + deteção ----------
+  async function setupMedia() {
+    lobbyStatus.textContent = 'A aceder à câmara…';
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } },
+        audio: false,
+      });
+
+      const localVideo = myVideo();
+      localVideo.srcObject = stream;
+      localVideo.muted = true;
+      myPane().classList.add('mirrored');
+      (role === 'p1' ? labelTop : labelBottom).textContent = 'Tu';
+
+      lobby.hidden = true;
+      game.hidden = false;
+      hint.textContent = 'A carregar o modelo de deteção de riso…';
+
+      await LaughDetector.loadModels();
+
+      localDetector = new LaughDetector.Detector(localVideo, {
+        onChange: (laughing) => {
+          socket.emit('laugh-state', { laughing });
+          toggleDot(role, laughing);
+        },
+      });
+      localDetector.start();
+
+      hint.textContent = 'A ligar ao outro telemóvel…';
+
+      peer = new PeerLink(socket, {
+        isCaller: role === 'p1',
+        localStream: stream,
+        onRemoteStream: (remoteStream) => {
+          otherVideo().srcObject = remoteStream;
+          hint.textContent = 'Ligado! A preparar o jogo…';
+          socket.emit('ready');
+        },
+      });
+      await peer.start();
+    } catch (err) {
+      console.error(err);
+      showError('Não foi possível aceder à câmara: ' + err.message);
+    }
+  }
+
+  function toggleDot(forRole, active) {
+    const dot = forRole === 'p1' ? dotTop : dotBottom;
+    dot.classList.toggle('active', !!active);
+  }
+
+  // ---------- Countdown ----------
+  socket.on('countdown', ({ seconds }) => {
+    overlayCountdown.hidden = false;
+    let n = seconds;
+    countdownNumber.textContent = n;
+    const timer = setInterval(() => {
+      n -= 1;
+      if (n <= 0) {
+        clearInterval(timer);
+        overlayCountdown.hidden = true;
+        return;
+      }
+      countdownNumber.textContent = n;
+    }, 1000);
+  });
+
+  // ---------- Estado do jogo ----------
+  socket.on('state', (state) => {
+    if (state.phase !== 'playing' && state.phase !== 'ended') return;
+
+    barFillP1.style.width = state.balance + '%';
+    barFillP2.style.width = 100 - state.balance + '%';
+
+    const attackerRole = state.turn === 1 ? 'p1' : 'p2';
+    const defenderRole = other(attackerRole);
+    const amAttacker = role === attackerRole;
+
+    if (state.turnPhase === 'attack') {
+      turnInfo.textContent = amAttacker ? 'ATACA! Faz o outro rir 😈' : 'NÃO RIAS! 🙅';
+      turnInfo.className = 'turn-info attack';
+    } else {
+      turnInfo.textContent = 'CONGELADOS — NINGUÉM PODE RIR 🧊';
+      turnInfo.className = 'turn-info freeze';
+    }
+    timerRing.textContent = Math.ceil(state.msLeftInPhase / 1000) + 's';
+
+    const secsLeft = Math.max(0, Math.ceil(state.msLeftInGame / 1000));
+    const mm = Math.floor(secsLeft / 60);
+    const ss = String(secsLeft % 60).padStart(2, '0');
+    gameTimer.textContent = `${mm}:${ss}`;
+    gameTimer.classList.toggle('urgent', secsLeft <= 10);
+
+    const attackingNow = state.turnPhase === 'attack';
+    paneTop.classList.toggle('attacking', attackingNow && attackerRole === 'p1');
+    paneBottom.classList.toggle('attacking', attackingNow && attackerRole === 'p2');
+
+    if (state.laughing) {
+      toggleDot('p1', state.laughing.p1);
+      toggleDot('p2', state.laughing.p2);
+    }
+
+    if (state.phase === 'ended') showGameOver(state.winner);
+  });
+
+  function showGameOver(winner) {
+    if (winner === 'draw') {
+      gameoverTitle.textContent = '🤝 Empate! Ninguém riu o suficiente.';
+      gameoverWinner.textContent = 'Acabou o tempo (50-50)';
+    } else {
+      const won = (role === 'p1' && winner === 1) || (role === 'p2' && winner === 2);
+      gameoverTitle.textContent = won ? '😂 Perdeste a compostura… mas ganhaste o jogo!' : '🫠 Riste-te. Perdeste.';
+      gameoverWinner.textContent = `Jogador ${winner} venceu`;
+    }
+    overlayGameover.hidden = false;
+  }
+
+  socket.on('reset-lobby', () => {
+    overlayGameover.hidden = true;
+    barFillP1.style.width = '50%';
+    barFillP2.style.width = '50%';
+    gameTimer.textContent = '1:00';
+    gameTimer.classList.remove('urgent');
+    hint.textContent = 'A aguardar o outro jogador…';
+    socket.emit('ready');
+  });
+
+  el('btnRematch').addEventListener('click', () => socket.emit('rematch'));
+
+  socket.on('player-left', () => {
+    hint.textContent = 'O outro jogador desligou-se.';
+  });
+
+})();

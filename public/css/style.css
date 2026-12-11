@@ -1,0 +1,541 @@
+:root {
+  --p1-color: #ff4d6d;
+  --p2-color: #3fa9ff;
+  --bg: #0a0a0f;
+  --panel: #14141c;
+  --text: #f4f4f8;
+  --muted: #9a9aa8;
+  --ok: #38d996;
+  --warn: #ffb238;
+  --danger: #ff3b3b;
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ---------- Lobby ---------- */
+#lobby {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px;
+  text-align: center;
+}
+
+/* O drop-shadow fica no ícone (estático, nunca anima) e o blur na div à
+   volta (#logo), que é só isso que a entrada anima. O Safari não interpola
+   bem um filter com duas funções (blur + drop-shadow) em conjunto durante
+   uma animação, daí ficarem em elementos separados. */
+#logo {
+  width: 62px;
+  height: 62px;
+  margin-bottom: -10px;
+}
+
+#logoIcon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+}
+
+#lobby h1 {
+  font-family: Impact, "Anton", "Arial Narrow Bold", sans-serif;
+  font-size: 3.3rem;
+  margin: 0;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+#lobby .tagline {
+  color: var(--muted);
+  margin-top: -16px;
+  font-size: 1.05rem;
+}
+
+.start-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 360px;
+}
+
+#menuScreen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+}
+
+.lobby-card {
+  position: relative;
+  background: linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0.03));
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 26px;
+  padding: 22px;
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow:
+    0 10px 34px rgba(0,0,0,0.4),
+    inset 0 1px 0 rgba(255,255,255,0.3),
+    inset 0 -1px 0 rgba(0,0,0,0.2);
+  transition: transform 0.85s cubic-bezier(0.22, 0.61, 0.36, 1), filter 0.85s ease;
+}
+
+.lobby-card.card-focused {
+  transform: scale(1.035);
+}
+
+.lobby-card.card-dimmed {
+  transform: scale(0.965);
+  filter: brightness(0.82);
+}
+
+.lobby-card h2 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+.lobby-card input {
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.18);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 1.4rem;
+  text-align: center;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.lobby-card input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+  transition: opacity 0.5s ease, filter 0.5s ease, transform 0.5s ease;
+}
+
+.lobby-card input:focus::placeholder {
+  opacity: 0;
+  filter: blur(4px);
+  transform: translateY(-6px);
+}
+
+.lobby-card.swoosh-in {
+  animation: glassSwoosh 1.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes glassSwoosh {
+  0% {
+    opacity: 0;
+    transform: translateY(-60px) scale(0.9);
+    filter: blur(14px);
+    backdrop-filter: blur(0px) saturate(100%);
+    -webkit-backdrop-filter: blur(0px) saturate(100%);
+  }
+  70% {
+    opacity: 1;
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+  }
+}
+
+/* Saída inversa do glassSwoosh, para quando o balão deixa de fazer sentido
+   (ex: criámos uma sala e depois entrámos noutra). */
+.lobby-card.swoosh-out {
+  animation: glassSwooshOut 1.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes glassSwooshOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+  }
+  30% {
+    opacity: 1;
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-60px) scale(0.9);
+    filter: blur(14px);
+    backdrop-filter: blur(0px) saturate(100%);
+    -webkit-backdrop-filter: blur(0px) saturate(100%);
+  }
+}
+
+/* Entrada do logo: tanto na primeira vez que o site aparece como quando
+   reaparece depois de "A tua sala" deixar de ser mostrada. */
+.logo-swoosh-in {
+  animation: logoSwooshIn 1.1s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes logoSwooshIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) rotate(8deg) scale(0.8);
+    filter: blur(10px);
+  }
+  /* A opacidade fica a 1 bem cedo para o logo ficar visível quase desde
+     o início: assim o desfoque a dissipar-se (0% a 100%) vê-se a acontecer
+     ao longo de toda a animação, em vez de estar escondido atrás de uma
+     opacidade baixa e só se notar de repente perto do fim. */
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg) scale(1);
+    filter: blur(0px);
+  }
+}
+
+/* Estado antes da entrada começar (ver wakeOverlay/main.js): invisível até
+   se confirmar que o servidor já respondeu, para a animação só disparar
+   nesse momento em vez de já ter corrido escondida atrás do overlay. */
+.entrance-hidden {
+  opacity: 0;
+}
+
+/* Entrada do resto do ecrã inicial (título, tagline, botões): sobem
+   suavemente com desfoque, para o site parecer "formar-se" em vez de
+   aparecer já pronto de repente. */
+.fade-up-in {
+  animation: fadeUpBlurIn 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+#lobby h1.fade-up-in { animation-delay: 0.08s; }
+#lobby .tagline.fade-up-in { animation-delay: 0.16s; }
+#btn1v1.fade-up-in { animation-delay: 0.24s; }
+#btnAbout.fade-up-in { animation-delay: 0.32s; }
+
+@keyframes fadeUpBlurIn {
+  0% {
+    opacity: 0;
+    transform: translateY(26px);
+    filter: blur(10px);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0px);
+  }
+}
+
+.btn {
+  border: none;
+  border-radius: 10px;
+  padding: 14px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: white;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.btn:hover, .btn:active {
+  transform: scale(1.015);
+  filter: brightness(0.88);
+}
+
+.btn-primary { background: linear-gradient(135deg, var(--p1-color), var(--p2-color)); }
+.btn-secondary { background: #262633; color: var(--text); }
+.btn:disabled { opacity: 0.5; }
+
+#roomCodeDisplay {
+  font-size: 2.4rem;
+  letter-spacing: 0.25em;
+  font-weight: 700;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 16px;
+  padding: 10px 0;
+}
+
+.lobby-status {
+  min-height: 1.2em;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.lobby-error {
+  color: var(--danger);
+  font-size: 0.9rem;
+  min-height: 1.2em;
+}
+
+/* ---------- Game screen ---------- */
+#game {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.game-timer {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  font-weight: 800;
+  font-size: 1rem;
+  padding: 5px 16px;
+  border-radius: 20px;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(4px);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.game-timer.urgent {
+  color: var(--danger);
+}
+
+.camera-pane {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.camera-pane video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.camera-pane.mirrored video { transform: scaleX(-1); }
+
+.camera-pane .label {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: rgba(0,0,0,0.45);
+  backdrop-filter: blur(4px);
+}
+
+.camera-pane.top .label { border: 1px solid var(--p1-color); }
+.camera-pane.bottom .label { border: 1px solid var(--p2-color); }
+
+.camera-pane .laugh-dot {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #3a3a46;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.camera-pane .laugh-dot.active {
+  background: var(--danger);
+  box-shadow: 0 0 14px 4px var(--danger);
+}
+
+/* contorno a piscar à volta de quem está na vez de atacar */
+.camera-pane.attacking {
+  animation: attackPulse 1s ease-in-out infinite;
+}
+
+@keyframes attackPulse {
+  0%, 100% { box-shadow: inset 0 0 0 4px var(--warn); }
+  50% { box-shadow: inset 0 0 0 7px var(--warn), inset 0 0 40px 6px rgba(255, 178, 56, 0.55); }
+}
+
+/* ---------- Center bar ---------- */
+/* Posicionado de forma independente da barra: fica exatamente na costura
+   entre as duas câmaras, sem ser deslocado pelos textos de turno/timer. */
+.center-bar {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.bar-track {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+  height: 22px;
+  border-radius: 11px;
+  background: linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0.03));
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.25);
+  display: flex;
+  overflow: hidden;
+  box-shadow:
+    0 4px 18px rgba(0,0,0,0.5),
+    inset 0 1px 0 rgba(255,255,255,0.3),
+    inset 0 -1px 0 rgba(0,0,0,0.25);
+}
+
+.bar-fill-p1, .bar-fill-p2 {
+  height: 100%;
+  transition: width 0.1s linear;
+  backdrop-filter: blur(10px) saturate(180%);
+  -webkit-backdrop-filter: blur(10px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -8px 10px rgba(0,0,0,0.15);
+}
+
+.bar-fill-p1 { background: linear-gradient(180deg, rgba(255,77,109,0.75), rgba(255,77,109,0.5)); }
+.bar-fill-p2 { background: linear-gradient(180deg, rgba(63,169,255,0.75), rgba(63,169,255,0.5)); }
+
+.turn-info {
+  position: absolute;
+  top: calc(50% - 44px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 0.95rem;
+  padding: 4px 14px;
+  border-radius: 20px;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(4px);
+}
+
+.turn-info.attack { color: var(--warn); }
+.turn-info.freeze { color: var(--danger); }
+
+.timer-ring {
+  position: absolute;
+  top: calc(50% + 24px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* ---------- Overlays ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5,5,10,0.88);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  z-index: 50;
+  text-align: center;
+  padding: 24px;
+}
+
+.overlay[hidden] { display: none; }
+
+.countdown-number {
+  font-size: 6rem;
+  font-weight: 800;
+}
+
+.gameover-title {
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+
+.gameover-winner {
+  font-size: 1.1rem;
+  color: var(--muted);
+}
+
+.hint {
+  position: absolute;
+  bottom: 10px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.5);
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* Ecrã de "a acordar o servidor": só aparece se a ligação ao servidor
+   (Render em modo gratuito, que adormece sem uso) demorar a confirmar. */
+#wakeOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.95rem;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+#wakeOverlay.show {
+  opacity: 1;
+}
+
+.wake-spinner {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid rgba(255,255,255,0.15);
+  border-top-color: var(--p2-color);
+  animation: wakeSpin 0.9s linear infinite;
+}
+
+@keyframes wakeSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
