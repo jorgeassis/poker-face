@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
@@ -10,7 +10,7 @@
 
   <div id="wakeOverlay" hidden>
     <div class="wake-spinner"></div>
-    <p>A acordar o servidor…</p>
+    <p>Waking up the server…</p>
   </div>
 
   <div id="lobby">
@@ -45,25 +45,25 @@
 
     <div id="startScreen" class="start-screen">
       <button class="btn btn-primary entrance-hidden" id="btn1v1">1v1</button>
-      <button class="btn btn-secondary entrance-hidden" id="btnAbout">Sobre</button>
+      <button class="btn btn-secondary entrance-hidden" id="btnAbout">About</button>
     </div>
 
     <div id="menuScreen" hidden>
       <div class="lobby-card" id="createCard">
-        <h2>Criar sala</h2>
-        <button class="btn btn-primary" id="btnCreate">Criar sala nova</button>
+        <h2>Create room</h2>
+        <button class="btn btn-primary" id="btnCreate">Create new room</button>
       </div>
 
       <div id="roomCard" class="lobby-card" hidden>
-        <h2>A tua sala</h2>
+        <h2>Your room</h2>
         <div id="roomCodeDisplay">----</div>
-        <div class="lobby-status" id="lobbyStatus">À espera do outro jogador…</div>
+        <div class="lobby-status" id="lobbyStatus">Waiting for the other player…</div>
       </div>
 
       <div class="lobby-card" id="joinCard">
-        <h2>Entrar numa sala</h2>
-        <input id="inputCode" maxlength="4" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off" />
-        <button class="btn btn-secondary" id="btnJoin">Entrar</button>
+        <h2>Join a room</h2>
+        <input id="inputCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" />
+        <button class="btn btn-secondary" id="btnJoin">Join</button>
       </div>
 
       <div class="lobby-error" id="lobbyError"></div>
@@ -75,7 +75,7 @@
 
     <div class="camera-pane top" id="paneTop">
       <video id="videoTop" autoplay playsinline></video>
-      <div class="label" id="labelTop">Jogador 1</div>
+      <div class="label" id="labelTop">Player 1</div>
       <div class="laugh-dot" id="dotTop"></div>
     </div>
 
@@ -90,7 +90,7 @@
 
     <div class="camera-pane bottom" id="paneBottom">
       <video id="videoBottom" autoplay playsinline></video>
-      <div class="label" id="labelBottom">Jogador 2</div>
+      <div class="label" id="labelBottom">Player 2</div>
       <div class="laugh-dot" id="dotBottom"></div>
     </div>
 
@@ -99,7 +99,7 @@
 
   <div class="overlay" id="overlayCountdown" hidden>
     <div class="countdown-number" id="countdownNumber">3</div>
-    <div>Prepara a cara mais séria possível…</div>
+    <div>Get your most serious face ready…</div>
   </div>
 
   <div class="overlay" id="overlayGameover" hidden>

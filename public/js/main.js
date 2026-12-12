@@ -390,7 +390,7 @@
     playSound('click3');
     showError('');
     socket.emit('create-room', {}, (res) => {
-      if (!res.ok) return showError(res.error || 'Não foi possível criar a sala.');
+      if (!res.ok) return showError(res.error || 'Could not create the room.');
       role = res.role;
 
       if (roomCard.hidden) {
@@ -435,7 +435,7 @@
       }
 
       roomCodeDisplay.textContent = res.code;
-      lobbyStatus.textContent = 'À espera do outro jogador entrar com este código…';
+      lobbyStatus.textContent = 'Waiting for the other player to join with this code…';
 
       // reinicia sempre a animação de entrada, mesmo que já estivesse a meio
       playGlassSwoosh(roomCard);
@@ -471,9 +471,9 @@
     playSound('click2');
     showError('');
     const code = inputCode.value.trim();
-    if (!code) return showError('Introduz o código da sala.');
+    if (!code) return showError('Enter the room code.');
     socket.emit('join-room', { code }, (res) => {
-      if (!res.ok) return showError(res.error || 'Não foi possível entrar na sala.');
+      if (!res.ok) return showError(res.error || 'Could not join the room.');
       role = res.role;
       revertRoomCard();
     });
@@ -483,7 +483,7 @@
 
   // ---------- Configuração de câmara + WebRTC + deteção ----------
   async function setupMedia() {
-    lobbyStatus.textContent = 'A aceder à câmara…';
+    lobbyStatus.textContent = 'Accessing camera…';
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } },
@@ -494,11 +494,11 @@
       localVideo.srcObject = stream;
       localVideo.muted = true;
       myPane().classList.add('mirrored');
-      (role === 'p1' ? labelTop : labelBottom).textContent = 'Tu';
+      (role === 'p1' ? labelTop : labelBottom).textContent = 'You';
 
       lobby.hidden = true;
       game.hidden = false;
-      hint.textContent = 'A carregar o modelo de deteção de riso…';
+      hint.textContent = 'Loading the laugh-detection model…';
 
       await LaughDetector.loadModels();
 
@@ -510,21 +510,21 @@
       });
       localDetector.start();
 
-      hint.textContent = 'A ligar ao outro telemóvel…';
+      hint.textContent = 'Connecting to the other phone…';
 
       peer = new PeerLink(socket, {
         isCaller: role === 'p1',
         localStream: stream,
         onRemoteStream: (remoteStream) => {
           otherVideo().srcObject = remoteStream;
-          hint.textContent = 'Ligado! A preparar o jogo…';
+          hint.textContent = 'Connected! Getting the game ready…';
           socket.emit('ready');
         },
       });
       await peer.start();
     } catch (err) {
       console.error(err);
-      showError('Não foi possível aceder à câmara: ' + err.message);
+      showError('Could not access the camera: ' + err.message);
     }
   }
 
@@ -561,10 +561,10 @@
     const amAttacker = role === attackerRole;
 
     if (state.turnPhase === 'attack') {
-      turnInfo.textContent = amAttacker ? 'ATACA! Faz o outro rir 😈' : 'NÃO RIAS! 🙅';
+      turnInfo.textContent = amAttacker ? 'ATTACK! Make them laugh 😈' : "DON'T LAUGH! 🙅";
       turnInfo.className = 'turn-info attack';
     } else {
-      turnInfo.textContent = 'CONGELADOS — NINGUÉM PODE RIR 🧊';
+      turnInfo.textContent = 'FROZEN — NOBODY CAN LAUGH 🧊';
       turnInfo.className = 'turn-info freeze';
     }
     timerRing.textContent = Math.ceil(state.msLeftInPhase / 1000) + 's';

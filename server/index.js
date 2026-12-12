@@ -190,12 +190,12 @@ function registerHandlers(io) {
     socket.on('join-room', ({ code }, cb) => {
       code = (code || '').trim().toUpperCase();
       const room = rooms.get(code);
-      if (!room) return cb && cb({ ok: false, error: 'Sala não encontrada.' });
+      if (!room) return cb && cb({ ok: false, error: 'Room not found.' });
       if (room.sockets.p2 === socket) {
         return cb && cb({ ok: true, code, role: 'p2' }); // já estava nesta sala, clique repetido
       }
       if (room.sockets.p2 && room.sockets.p2.connected) {
-        return cb && cb({ ok: false, error: 'Sala já está cheia.' });
+        return cb && cb({ ok: false, error: 'Room is already full.' });
       }
       leaveCurrentRoom(socket);
       room.sockets.p2 = socket;
