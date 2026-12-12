@@ -210,46 +210,50 @@
   });
 
   // ---------- Sons ----------
-  // Usa a Web Audio API em vez de <audio>: os ficheiros são descodificados
-  // para memória assim que a página carrega, por isso tocar não depende de
-  // ir buscar/descodificar o ficheiro nesse instante (o que causava o atraso
-  // notado a seguir ao clique).
+  // Usa a Web Audio API em vez de <audio>, para tocar com o mínimo de
+  // atraso possível em relação ao clique.
   const SOUND_VOLUME = 0.45;
   const soundUrls = {
     click1: 'sounds/glass-click-1.mp3',
     click2: 'sounds/glass-click-2.mp3',
     click3: 'sounds/glass-click-3.mp3',
   };
-  // latencyHint "interactive" pede buffers de saída mais pequenos: sem isto
-  // o Safari tende a usar buffers maiores (pensados para poupar bateria),
-  // o que causa um atraso fixo e constante entre o clique e o som a sair
-  // (ao contrário do Chrome, que já usa buffers pequenos por omissão).
-  const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-  const soundBuffers = {};
+
+  // Os ficheiros em si podem ser descarregados já, sem precisar de nenhum
+  // gesto do utilizador — só a descodificação e a reprodução é que
+  // dependem do AudioContext.
+  const soundData = {};
   Object.entries(soundUrls).forEach(([name, url]) => {
     fetch(url)
       .then((r) => r.arrayBuffer())
-      .then((data) => audioCtx.decodeAudioData(data))
-      .then((buffer) => { soundBuffers[name] = buffer; })
+      .then((data) => { soundData[name] = data; })
       .catch(() => {});
   });
-  // No Safari/iOS o motor de áudio só "acorda" a sério na primeira
-  // interação, com uma latência real nesse arranque — se isso acontecer só
-  // no clique do botão que deve tocar o som, esse primeiro som (e por vezes
-  // os seguintes) soa atrasado. No Chrome isto é quase instantâneo, por
-  // isso não se notava no browser pane. Para evitar, "acorda-se" o áudio
-  // logo no primeiro toque em qualquer ponto da página, tocando também um
-  // som silencioso para forçar o motor a arrancar de vez.
-  let audioUnlocked = false;
+
+  // No Safari, criar o AudioContext ao carregar a página e só lhe dar
+  // "resume()" no primeiro gesto não chega: fica com uma latência fixa e
+  // constante em todos os cliques (ao contrário do Chrome, onde isto nunca
+  // se nota). O que resolve é mesmo o "new AudioContext()" acontecer
+  // dentro do próprio gesto do utilizador, por isso só se cria aqui.
+  let audioCtx = null;
+  const soundBuffers = {};
+
   function unlockAudio() {
-    if (audioUnlocked) return;
-    audioUnlocked = true;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+
+    // som silencioso para o motor de áudio arrancar de vez, já dentro do gesto
     const silence = audioCtx.createBuffer(1, 1, 22050);
     const source = audioCtx.createBufferSource();
     source.buffer = silence;
     source.connect(audioCtx.destination);
     source.start(0);
+
+    Object.entries(soundData).forEach(([name, data]) => {
+      audioCtx.decodeAudioData(data.slice(0))
+        .then((buffer) => { soundBuffers[name] = buffer; })
+        .catch(() => {});
+    });
   }
   ['pointerdown', 'touchend', 'keydown'].forEach((evt) =>
     document.addEventListener(evt, unlockAudio, { once: true })
@@ -257,8 +261,7 @@
 
   function playSound(name) {
     const buffer = soundBuffers[name];
-    if (!buffer) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (!audioCtx || !buffer) return;
     const source = audioCtx.createBufferSource();
     source.buffer = buffer;
     const gain = audioCtx.createGain();
