@@ -229,6 +229,28 @@
       .then((buffer) => { soundBuffers[name] = buffer; })
       .catch(() => {});
   });
+  // No Safari/iOS o motor de áudio só "acorda" a sério na primeira
+  // interação, com uma latência real nesse arranque — se isso acontecer só
+  // no clique do botão que deve tocar o som, esse primeiro som (e por vezes
+  // os seguintes) soa atrasado. No Chrome isto é quase instantâneo, por
+  // isso não se notava no browser pane. Para evitar, "acorda-se" o áudio
+  // logo no primeiro toque em qualquer ponto da página, tocando também um
+  // som silencioso para forçar o motor a arrancar de vez.
+  let audioUnlocked = false;
+  function unlockAudio() {
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const silence = audioCtx.createBuffer(1, 1, 22050);
+    const source = audioCtx.createBufferSource();
+    source.buffer = silence;
+    source.connect(audioCtx.destination);
+    source.start(0);
+  }
+  ['pointerdown', 'touchend', 'keydown'].forEach((evt) =>
+    document.addEventListener(evt, unlockAudio, { once: true })
+  );
+
   function playSound(name) {
     const buffer = soundBuffers[name];
     if (!buffer) return;
