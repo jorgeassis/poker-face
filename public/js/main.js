@@ -642,10 +642,24 @@
     gameoverScore.textContent = `${yourScore} / ${otherScore}`;
 
     overlayGameover.hidden = false;
+
+    // Resultado, pontuação e os dois botões entram em sequência (ver delays
+    // em style.css), em vez de tudo ao mesmo tempo.
+    [gameoverResult, gameoverScore, btnRematch, btnBackHome].forEach((e) => {
+      e.classList.remove('fade-up-in');
+      void e.offsetWidth;
+      e.classList.add('fade-up-in');
+    });
   }
 
   socket.on('reset-lobby', () => {
     overlayGameover.hidden = true;
+    // Repõe o estado "por entrar" para a animação em sequência poder
+    // repetir-se do zero no próximo fim de jogo.
+    [gameoverResult, gameoverScore, btnRematch, btnBackHome].forEach((e) => {
+      e.classList.remove('fade-up-in');
+      e.classList.add('entrance-hidden');
+    });
     barFillP1.style.width = '50%';
     barFillP2.style.width = '50%';
     gameTimer.textContent = '1:00';

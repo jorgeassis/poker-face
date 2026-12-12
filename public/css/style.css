@@ -325,6 +325,13 @@ button {
 #btn1v1.fade-up-in { animation-delay: 0.24s; }
 #btnAbout.fade-up-in { animation-delay: 0.32s; }
 
+/* Ecrã de fim de jogo: resultado, pontuação e os dois botões entram em
+   sequência (um de cada vez), em vez de tudo ao mesmo tempo. */
+#gameoverResult.fade-up-in { animation-delay: 0s; }
+#gameoverScore.fade-up-in { animation-delay: 0.2s; }
+#btnRematch.fade-up-in { animation-delay: 0.4s; }
+#btnBackHome.fade-up-in { animation-delay: 0.54s; }
+
 @keyframes fadeUpBlurIn {
   0% {
     opacity: 0;
