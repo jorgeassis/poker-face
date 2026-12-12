@@ -34,7 +34,14 @@ button {
 
 /* ---------- Lobby ---------- */
 #lobby {
-  height: 100%;
+  /* min-height (não height) deixa a coluna crescer além do ecrã quando o
+     conteúdo não cabe (ex: balão "A tua sala" aberto num telemóvel), em vez
+     de ficar presa a 100% e dividir o overflow para cima E para baixo da
+     centragem -- o que cortava o título lá para cima, fora do alcance do
+     scroll. Assim o início (título) fica sempre à vista a dar scroll para
+     cima, e é só o fim da coluna (balão "Entrar numa sala") que pode ficar
+     cortado em baixo, quando mesmo não há espaço para tudo. */
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -68,6 +75,11 @@ button {
 #titleMask {
   position: relative;
   height: 3.8rem;
+  /* Sem isto, um elemento com overflow:hidden tem altura mínima automática 0
+     num flex container, podendo colapsar a nada quando falta espaço vertical
+     (ex: balão "A tua sala" aberto num ecrã pequeno) -- dando a ilusão de o
+     balão seguinte "tapar" o título, quando na verdade ele desaparecia. */
+  flex-shrink: 0;
   overflow: hidden;
   cursor: default;
 }
