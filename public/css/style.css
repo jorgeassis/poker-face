@@ -121,13 +121,62 @@ button {
   max-width: 360px;
 }
 
-#menuScreen {
+#menuScreen,
+#gamesScreen {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 24px;
   width: 100%;
 }
+
+.suit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.suit-btn {
+  position: relative;
+  background: linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0.03));
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 26px;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 10px 34px rgba(0,0,0,0.4),
+    inset 0 1px 0 rgba(255,255,255,0.3),
+    inset 0 -1px 0 rgba(0,0,0,0.2);
+  transition: transform 0.85s cubic-bezier(0.22, 0.61, 0.36, 1), filter 0.85s ease, opacity 0.3s ease;
+}
+
+.suit-btn:disabled {
+  opacity: 0.38;
+  filter: grayscale(0.6);
+}
+
+.suit-icon {
+  width: 52%;
+  height: 52%;
+  background: linear-gradient(135deg, #8a1030, var(--p1-color));
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.suit-icon-clubs { -webkit-mask-image: url(../images/suit-clubs.png); mask-image: url(../images/suit-clubs.png); }
+.suit-icon-hearts { -webkit-mask-image: url(../images/suit-hearts.png); mask-image: url(../images/suit-hearts.png); }
+.suit-icon-diamonds { -webkit-mask-image: url(../images/suit-diamonds.png); mask-image: url(../images/suit-diamonds.png); }
+.suit-icon-spades { -webkit-mask-image: url(../images/suit-spades.svg); mask-image: url(../images/suit-spades.svg); }
 
 .lobby-card {
   position: relative;
@@ -187,7 +236,8 @@ button {
   transform: translateY(-6px);
 }
 
-.lobby-card.swoosh-in {
+.lobby-card.swoosh-in,
+.suit-btn.swoosh-in {
   animation: glassSwoosh 1.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -214,7 +264,8 @@ button {
 
 /* Saída inversa do glassSwoosh, para quando o balão deixa de fazer sentido
    (ex: criámos uma sala e depois entrámos noutra). */
-.lobby-card.swoosh-out {
+.lobby-card.swoosh-out,
+.suit-btn.swoosh-out {
   animation: glassSwooshOut 1.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -243,7 +294,8 @@ button {
    baixo primeiro (ao mesmo tempo que o logo/título descem); só a meio
    dessa queda, já bem desfocados, é que os botões 1v1/Sobre começam a
    descer de bem mais acima para o lugar deles (ver goHome() em main.js). */
-.lobby-card.fall-out {
+.lobby-card.fall-out,
+.suit-btn.fall-out {
   animation: cardFallOut 0.7s cubic-bezier(0.4, 0, 1, 1) both;
 }
 

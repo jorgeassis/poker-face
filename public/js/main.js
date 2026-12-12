@@ -10,6 +10,8 @@
   const btn1v1 = el('btn1v1');
   const btnAbout = el('btnAbout');
   const startScreen = el('startScreen');
+  const gamesScreen = el('gamesScreen');
+  const suitDiamonds = el('suitDiamonds');
   const menuScreen = el('menuScreen');
   const game = el('game');
   const roomCard = el('roomCard');
@@ -293,16 +295,42 @@
   el('btn1v1').addEventListener('click', () => {
     playSound('click1');
     // O logo/título/tagline deslizam suavemente para a nova posição (mais
-    // acima), em vez de saltarem, enquanto os balões do menu aparecem com
+    // acima), em vez de saltarem, enquanto a grelha de naipes aparece com
     // o mesmo desfoque de vidro do balão "A tua sala".
-    animateReflow(childrenExcept(lobby, [startScreen, menuScreen]), () => {
+    animateReflow(childrenExcept(lobby, [startScreen, gamesScreen, menuScreen]), () => {
       startScreen.hidden = true;
-      menuScreen.hidden = false;
+      gamesScreen.hidden = false;
     });
 
     titleMask.classList.add('menu-open');
-    playGlassSwoosh(createCard);
-    playGlassSwoosh(joinCard);
+    Array.from(gamesScreen.querySelectorAll('.suit-btn')).forEach(playGlassSwoosh);
+  });
+
+  // Só os ouros têm jogo implementado (o de fazer o outro rir, que já
+  // existe) -- os outros 3 naipes ficam só visíveis para já (disabled no
+  // HTML), à espera dos próximos jogos.
+  const GLASS_SWOOSH_OUT_MS = 1300;
+  suitDiamonds.addEventListener('click', () => {
+    playSound('click1');
+    const suitButtons = Array.from(gamesScreen.querySelectorAll('.suit-btn'));
+    // playGlassSwooshOut() espera um balão com a animação "swoosh-out" (ver
+    // .suit-btn.swoosh-out no CSS); aqui são 4 ao mesmo tempo, por isso
+    // dispara-se em todos e o resto da transição só continua passado o
+    // tempo da animação, tal como a queda de vários balões em goHome().
+    suitButtons.forEach((btn) => {
+      btn.classList.remove('swoosh-out');
+      void btn.offsetWidth;
+      btn.classList.add('swoosh-out');
+    });
+    setTimeout(() => {
+      animateReflow(childrenExcept(lobby, [startScreen, gamesScreen, menuScreen]), () => {
+        gamesScreen.hidden = true;
+        menuScreen.hidden = false;
+      });
+      suitButtons.forEach((btn) => btn.classList.remove('swoosh-out'));
+      playGlassSwoosh(createCard);
+      playGlassSwoosh(joinCard);
+    }, GLASS_SWOOSH_OUT_MS);
   });
 
   // O título faz de botão "voltar ao início" enquanto o menu 1v1 está
@@ -361,24 +389,28 @@
     if (logoWasHidden) logo.hidden = false;
     if (taglineWasHidden) tagline.hidden = false;
 
+    // Pode estar aberta a grelha de naipes ou já o menu "criar/entrar numa
+    // sala" -- o Home tem de desfazer o que estiver mesmo visível.
+    const activeScreen = gamesScreen.hidden ? menuScreen : gamesScreen;
+
     // O logo/título/tagline deslizam (sem desfoque, só a posição muda) da
     // posição atual para a de repouso do ecrã inicial -- mede-se antes de
     // qualquer mudança, tal como no resto do FLIP usado no site.
-    const flipEls = childrenExcept(lobby, [startScreen, menuScreen])
+    const flipEls = childrenExcept(lobby, [startScreen, gamesScreen, menuScreen])
       .filter((e) => (e === logo ? !logoWasHidden : true))
       .filter((e) => (e === tagline ? !taglineWasHidden : true));
     const firstRects = flipEls.map((e) => e.getBoundingClientRect());
 
-    // O menuScreen fica pinado exatamente onde estava no ecrã (fixed), para
+    // O ecrã ativo fica pinado exatamente onde estava no ecrã (fixed), para
     // os balões poderem continuar a cair/desfocar no mesmo sítio por cima,
     // enquanto o resto do layout já passa para o ecrã inicial por baixo.
-    const menuRect = menuScreen.getBoundingClientRect();
-    menuScreen.style.position = 'fixed';
-    menuScreen.style.left = `${menuRect.left}px`;
-    menuScreen.style.top = `${menuRect.top}px`;
-    menuScreen.style.width = `${menuRect.width}px`;
-    menuScreen.style.margin = '0';
-    menuScreen.style.zIndex = '10';
+    const activeRect = activeScreen.getBoundingClientRect();
+    activeScreen.style.position = 'fixed';
+    activeScreen.style.left = `${activeRect.left}px`;
+    activeScreen.style.top = `${activeRect.top}px`;
+    activeScreen.style.width = `${activeRect.width}px`;
+    activeScreen.style.margin = '0';
+    activeScreen.style.zIndex = '10';
 
     // 1v1/Sobre ficam escondidos (não a animação ainda) até ser a vez
     // deles, para não aparecerem já com o ecrã inicial, parados, antes de a
@@ -399,7 +431,9 @@
       tagline.classList.add('fade-up-in');
     }
 
-    const visibleCards = [createCard, joinCard, ...(roomCard.hidden ? [] : [roomCard])];
+    const visibleCards = activeScreen === menuScreen
+      ? [createCard, joinCard, ...(roomCard.hidden ? [] : [roomCard])]
+      : Array.from(gamesScreen.querySelectorAll('.suit-btn'));
     visibleCards.forEach((card) => {
       card.classList.remove('fall-out');
       void card.offsetWidth;
@@ -418,15 +452,15 @@
     }, HOME_BUTTONS_DELAY_MS);
 
     setTimeout(() => {
-      menuScreen.hidden = true;
-      menuScreen.style.position = '';
-      menuScreen.style.left = '';
-      menuScreen.style.top = '';
-      menuScreen.style.width = '';
-      menuScreen.style.margin = '';
-      menuScreen.style.zIndex = '';
+      activeScreen.hidden = true;
+      activeScreen.style.position = '';
+      activeScreen.style.left = '';
+      activeScreen.style.top = '';
+      activeScreen.style.width = '';
+      activeScreen.style.margin = '';
+      activeScreen.style.zIndex = '';
       visibleCards.forEach((card) => card.classList.remove('fall-out'));
-      if (!roomCard.hidden) roomCard.hidden = true;
+      if (activeScreen === menuScreen && !roomCard.hidden) roomCard.hidden = true;
     }, HOME_TRANSITION_MS + 50);
   }
 
