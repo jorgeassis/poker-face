@@ -209,8 +209,24 @@
     playEntrance();
   });
 
+  // ---------- Sons ----------
+  const sounds = {
+    click1: new Audio('sounds/glass-click-1.mp3'),
+    click2: new Audio('sounds/glass-click-2.mp3'),
+    click3: new Audio('sounds/glass-click-3.mp3'),
+  };
+  function playSound(name) {
+    const base = sounds[name];
+    if (!base) return;
+    // Clona o <audio> para o som poder voltar a tocar mesmo que o anterior
+    // ainda não tenha acabado (cliques rápidos a seguir uns aos outros).
+    const node = base.cloneNode();
+    node.play().catch(() => {});
+  }
+
   // ---------- Ecrã inicial ----------
   el('btn1v1').addEventListener('click', () => {
+    playSound('click1');
     // O logo/título/tagline deslizam suavemente para a nova posição (mais
     // acima), em vez de saltarem, enquanto os balões do menu aparecem com
     // o mesmo desfoque de vidro do balão "A tua sala".
@@ -229,6 +245,7 @@
 
   // ---------- Lobby ----------
   el('btnCreate').addEventListener('click', () => {
+    playSound('click3');
     showError('');
     socket.emit('create-room', {}, (res) => {
       if (!res.ok) return showError(res.error || 'Não foi possível criar a sala.');
@@ -304,6 +321,7 @@
   });
 
   el('btnJoin').addEventListener('click', () => {
+    playSound('click2');
     showError('');
     const code = inputCode.value.trim();
     if (!code) return showError('Introduz o código da sala.');
