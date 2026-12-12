@@ -296,8 +296,40 @@
   });
   titleMask.addEventListener('mouseleave', () => titleMask.classList.remove('show-home'));
   titleMask.addEventListener('click', () => {
-    if (titleMask.classList.contains('menu-open')) location.reload();
+    if (titleMask.classList.contains('menu-open')) goHome();
   });
+
+  // Volta do menu "criar sala / entrar numa sala" para o ecrã inicial, com
+  // os balões a desaparecerem e o logo/título/tagline a descerem de volta
+  // à posição inicial, em vez de um reload que corta tudo de repente.
+  function goHome() {
+    // como se o rato tivesse saído: o título volta já a "POKER FACE" antes
+    // de o resto da transição começar.
+    titleMask.classList.remove('show-home');
+
+    const visibleCards = [createCard, joinCard, ...(roomCard.hidden ? [] : [roomCard])];
+    let pending = visibleCards.length;
+
+    function afterCardsOut() {
+      animateReflow(childrenExcept(lobby, [startScreen, menuScreen]), () => {
+        menuScreen.hidden = true;
+        roomCard.hidden = true;
+        startScreen.hidden = false;
+      });
+      titleMask.classList.remove('menu-open');
+      [btn1v1, btnAbout].forEach((e) => {
+        e.classList.remove('fade-up-in');
+        void e.offsetWidth;
+        e.classList.add('fade-up-in');
+      });
+    }
+
+    if (pending === 0) { afterCardsOut(); return; }
+    visibleCards.forEach((card) => playGlassSwooshOut(card, () => {
+      pending -= 1;
+      if (pending === 0) afterCardsOut();
+    }));
+  }
 
   el('btnAbout').addEventListener('click', () => {
     // Por fazer.
