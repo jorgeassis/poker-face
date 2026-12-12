@@ -155,17 +155,7 @@
   // tinham deslizado para cima quando a sala apareceu.
   function revertRoomCard() {
     if (roomCard.hidden) return;
-    playGlassSwooshOut(roomCard, () => {
-      animateReflow([
-        ...childrenExcept(lobby, [startScreen, menuScreen, logo]),
-        ...childrenExcept(menuScreen, roomCard),
-      ], () => { roomCard.hidden = true; });
-
-      logo.hidden = false;
-      logo.classList.remove('logo-swoosh-in');
-      void logo.offsetWidth;
-      logo.classList.add('logo-swoosh-in');
-    });
+    playGlassSwooshOut(roomCard, () => { roomCard.hidden = true; });
   }
 
   // Remove sempre a classe no fim da animação, para que possa voltar a ser
@@ -384,41 +374,12 @@
       if (!res.ok) return showError(res.error || 'Não foi possível criar a sala.');
       role = res.role;
 
-      if (roomCard.hidden) {
-        // O logo deixa de caber assim que a 3ª bolha aparece. Em vez de
-        // ficar cortado no topo, desaparece com desfoque — mas o espaço que
-        // ele ocupava só podia colapsar quando o seu próprio fade acabasse
-        // (~1.1s depois), fazendo o resto da tela "saltar" mais um bocado
-        // de repente nesse momento. Por isso tira-se já o logo do fluxo
-        // (fixed na posição exata onde estava) antes de medir o resto: o
-        // espaço dele desaparece já na mesma reflow que tudo o resto, e o
-        // logo continua a deslizar/desfocar por cima, como um overlay.
-        const normalEls = [
-          ...childrenExcept(lobby, [startScreen, menuScreen, logo]),
-          ...childrenExcept(menuScreen, roomCard),
-        ];
-        const firstRects = normalEls.map((e) => e.getBoundingClientRect());
-        const logoRect = logo.hidden ? null : logo.getBoundingClientRect();
-
-        if (logoRect) {
-          logo.style.position = 'fixed';
-          logo.style.left = `${logoRect.left}px`;
-          logo.style.top = `${logoRect.top}px`;
-          logo.style.width = `${logoRect.width}px`;
-          logo.style.height = `${logoRect.height}px`;
-          logo.style.margin = '0';
-        }
-
-        roomCard.hidden = false;
-
-        // O título é o elemento seguinte na coluna: usa-se o deslocamento
-        // dele para o logo (que já saiu do fluxo) continuar a acompanhar o
-        // mesmo movimento para cima enquanto desaparece.
-        const columnDeltaY = logoRect ? firstRects[0].top - normalEls[0].getBoundingClientRect().top : 0;
-
-        normalEls.forEach((e, i) => slideToNewPosition(e, firstRects[i]));
-        if (logoRect) slideToNewPosition(logo, null, { fadeOut: true, deltaY: columnDeltaY });
-      }
+      // O logo/título/"Criar sala" ficam exatamente onde estavam: a 3ª
+      // bolha ("A tua sala") só empurra o "Entrar numa sala" para baixo,
+      // como numa página normal -- se não houver espaço, a própria página
+      // passa a ter scroll (ver overflow-y em html/body), em vez de tentar
+      // encolher/deslizar tudo para caber no ecrã.
+      roomCard.hidden = false;
 
       roomCodeDisplay.textContent = res.code;
       lobbyStatus.textContent = 'À espera do outro jogador entrar com este código…';
