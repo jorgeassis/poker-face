@@ -157,7 +157,7 @@
     if (roomCard.hidden) return;
     playGlassSwooshOut(roomCard, () => {
       animateReflow([
-        ...childrenExcept(lobby, [startScreen, menuScreen, logo]),
+        titleMask,
         ...childrenExcept(menuScreen, roomCard),
       ], () => { roomCard.hidden = true; });
 
@@ -165,6 +165,11 @@
       logo.classList.remove('logo-swoosh-in');
       void logo.offsetWidth;
       logo.classList.add('logo-swoosh-in');
+
+      tagline.hidden = false;
+      tagline.classList.remove('fade-up-in');
+      void tagline.offsetWidth;
+      tagline.classList.add('fade-up-in');
     });
   }
 
@@ -385,39 +390,44 @@
       role = res.role;
 
       if (roomCard.hidden) {
-        // O logo deixa de caber assim que a 3ª bolha aparece. Em vez de
-        // ficar cortado no topo, desaparece com desfoque — mas o espaço que
-        // ele ocupava só podia colapsar quando o seu próprio fade acabasse
-        // (~1.1s depois), fazendo o resto da tela "saltar" mais um bocado
-        // de repente nesse momento. Por isso tira-se já o logo do fluxo
-        // (fixed na posição exata onde estava) antes de medir o resto: o
-        // espaço dele desaparece já na mesma reflow que tudo o resto, e o
-        // logo continua a deslizar/desfocar por cima, como um overlay.
-        const normalEls = [
-          ...childrenExcept(lobby, [startScreen, menuScreen, logo]),
-          ...childrenExcept(menuScreen, roomCard),
-        ];
+        // Tanto o logo como a tagline ("You laugh, you lose.") deixam de
+        // caber assim que a 3ª bolha aparece -- em vez de ficarem cortados,
+        // desaparecem com desfoque, libertando o espaço deles para o título
+        // (que fica completo) e os balões. O espaço só podia colapsar
+        // quando o próprio fade acabasse (~1.1s depois), fazendo o resto da
+        // tela "saltar" mais um bocado de repente nesse momento -- por isso
+        // tiram-se já do fluxo (fixed na posição exata onde estavam) antes
+        // de medir o resto: o espaço deles desaparece já na mesma reflow
+        // que tudo o resto, e eles continuam a deslizar/desfocar por cima,
+        // como overlays.
+        const normalEls = [titleMask, ...childrenExcept(menuScreen, roomCard)];
         const firstRects = normalEls.map((e) => e.getBoundingClientRect());
         const logoRect = logo.hidden ? null : logo.getBoundingClientRect();
+        const taglineRect = tagline.hidden ? null : tagline.getBoundingClientRect();
 
-        if (logoRect) {
-          logo.style.position = 'fixed';
-          logo.style.left = `${logoRect.left}px`;
-          logo.style.top = `${logoRect.top}px`;
-          logo.style.width = `${logoRect.width}px`;
-          logo.style.height = `${logoRect.height}px`;
-          logo.style.margin = '0';
+        function pinFixed(fadeEl, rect) {
+          fadeEl.style.position = 'fixed';
+          fadeEl.style.left = `${rect.left}px`;
+          fadeEl.style.top = `${rect.top}px`;
+          fadeEl.style.width = `${rect.width}px`;
+          fadeEl.style.height = `${rect.height}px`;
+          fadeEl.style.margin = '0';
         }
+        if (logoRect) pinFixed(logo, logoRect);
+        if (taglineRect) pinFixed(tagline, taglineRect);
 
         roomCard.hidden = false;
 
         // O título é o elemento seguinte na coluna: usa-se o deslocamento
-        // dele para o logo (que já saiu do fluxo) continuar a acompanhar o
-        // mesmo movimento para cima enquanto desaparece.
-        const columnDeltaY = logoRect ? firstRects[0].top - normalEls[0].getBoundingClientRect().top : 0;
+        // dele para o logo/tagline (já fora do fluxo) continuarem a
+        // acompanhar o mesmo movimento para cima enquanto desaparecem.
+        const columnDeltaY = (logoRect || taglineRect)
+          ? firstRects[0].top - normalEls[0].getBoundingClientRect().top
+          : 0;
 
         normalEls.forEach((e, i) => slideToNewPosition(e, firstRects[i]));
         if (logoRect) slideToNewPosition(logo, null, { fadeOut: true, deltaY: columnDeltaY });
+        if (taglineRect) slideToNewPosition(tagline, null, { fadeOut: true, deltaY: columnDeltaY });
       }
 
       roomCodeDisplay.textContent = res.code;
