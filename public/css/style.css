@@ -829,22 +829,23 @@ button {
   background:
     radial-gradient(ellipse at 50% 0%, rgba(255, 244, 214, 0.85), rgba(255, 224, 150, 0.3) 45%, transparent 75%),
     linear-gradient(180deg, rgba(255, 224, 150, 0.5), rgba(255, 224, 150, 0.04));
-  /* um desfoque ligeiro na própria camada nítida -- sem isto o feixe
-     parecia um triângulo chapado em vez de luz real. */
-  filter: blur(5px);
+  /* desfoque bem mais generoso na própria camada -- uma luz real não tem
+     uma aresta definida, e um blur pequeno ainda lia como um triângulo. */
+  filter: blur(22px);
   opacity: 0;
   transition: width 1.1s cubic-bezier(0.2, 0.7, 0.3, 1), height 1.1s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.5s ease;
 }
 
 .spotlight-cone::before {
-  /* camada extra, mais larga e bem desfocada, só para dar profundidade ao
-     feixe -- sem isto parece um triângulo chapado em vez de um foco real. */
+  /* camada extra, mais larga e ainda mais desfocada, só para dar
+     profundidade ao feixe -- sem isto parece um triângulo chapado em vez
+     de um foco real. */
   content: '';
   position: absolute;
-  inset: 0;
+  inset: -10%;
   background: inherit;
-  filter: blur(26px);
-  opacity: 0.65;
+  filter: blur(50px);
+  opacity: 0.7;
 }
 
 #overlayGiftReveal.cone-on .spotlight-cone {
@@ -864,11 +865,33 @@ button {
   justify-content: center;
 }
 
+/* Uma poça de luz quente no chão, por baixo de tudo -- sem isto a sombra
+   escura ficava preta sobre preto (o fundo do ecrã) e nunca se via. */
+.spotlight-floor::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 230px;
+  height: 90px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, rgba(255, 221, 150, 0.3), rgba(255, 221, 150, 0.08) 55%, transparent 78%);
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+#overlayGiftReveal.cone-on .spotlight-floor::before {
+  opacity: 1;
+}
+
 /* Sombra no "chão": dá a sensação de que o presente sobe de um alçapão
    sem precisar de recortar o próprio presente (o que cortava também o
    brilho/laço de forma imprevisível consoante o enquadramento do PNG).
-   Começa invisível e só se forma ao mesmo tempo que ele sobe -- não fazia
-   sentido a sombra já lá estar antes de o presente sequer aparecer. */
+   Começa minúscula e invisível e vai mesmo CRESCENDO (não só a aparecer)
+   à medida que o presente sobe, como uma sombra real ficaria mais forte
+   e larga quanto mais perto do chão/luz o objeto está. */
 .spotlight-floor::after {
   content: '';
   position: absolute;
@@ -880,11 +903,13 @@ button {
   z-index: 3;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 2.2s ease 0.2s;
+  transform: scaleX(0.1) scaleY(0.4);
+  transition: opacity 2.4s ease 0.1s, transform 2.4s cubic-bezier(0.2, 0.7, 0.3, 1) 0.1s;
 }
 
 #overlayGiftReveal.gift-rise .spotlight-floor::after {
   opacity: 1;
+  transform: scaleX(1) scaleY(1);
 }
 
 .reveal-gift {
@@ -917,97 +942,106 @@ button {
   inset: 0 0 34px 0;
 }
 
-.reveal-gift .gift-glow {
-  inset: 22% 10% 40% 10%;
-}
-
 /* Abrir já não é a caixa inteira a esbater-se -- é só a fita/laço que
    "voa" para cima e desaparece, como se se tivesse desatado, enquanto a
-   caixa (debaixo, no DOM, por isso por cima na pintura) fica no sítio e
-   tapa a parte de baixo do conteúdo que sobe por trás dela. */
-.reveal-gift.opened .gift-icon-box {
-  opacity: 0.95;
-}
-
+   caixa (por cima do conteúdo na pintura, ver ordem no HTML) fica no
+   sítio e serve de moldura para o que sobe por trás/dentro dela. */
 .reveal-gift.opened .gift-icon-ribbon {
   transform: translateY(-55px) rotate(20deg);
   opacity: 0;
 }
 
-.reveal-gift.content-jackpot .gift-glow { background: radial-gradient(circle, #ffe08a, transparent 70%); }
-.reveal-gift.content-bomb .gift-glow { background: radial-gradient(circle, #ff6a3d, transparent 70%); }
-.reveal-gift.content-empty .gift-glow { background: radial-gradient(circle, #555, transparent 70%); }
-
-.reveal-gift.opened .gift-glow {
-  opacity: 1;
-}
-
-/* O conteúdo (dinheiro/bomba) sobe de dentro da caixa só até meio --
-   fica propositadamente metido atrás da caixa (ver ordem no HTML), para
-   parecer que está mesmo a espreitar lá de dentro, não só pousado em
-   cima. */
-.reveal-content {
+/* A "janela" por onde o conteúdo emerge: tem a MESMA largura/posição do
+   corpo do presente e esconde (overflow hidden) tudo o que ainda não
+   subiu o suficiente -- por isso o dinheiro/bomba vai sendo revelado de
+   baixo para cima à medida que sobe, em vez de simplesmente desvanecer. */
+.reveal-content-mask {
   position: absolute;
   left: 50%;
-  bottom: 58px;
-  transform: translate(-50%, 60%);
-  opacity: 0;
+  bottom: 46px;
+  width: 100px;
+  height: 100px;
+  transform: translateX(-50%);
+  overflow: hidden;
+  border-radius: 12px;
+  z-index: 0;
+}
+
+.reveal-content {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+  transform: translateY(100%);
+  transition: transform 0.85s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .reveal-gift.content-shown .reveal-content {
-  transform: translate(-50%, 0%);
-  opacity: 1;
+  /* fica "meio escondida" dentro do presente -- visível o suficiente
+     para se perceber bem o que é, mas ainda a espreitar de dentro da
+     caixa, não totalmente à mostra em cima dela. */
+  transform: translateY(8%);
 }
 
 .reveal-content-bill {
-  font-size: 1.6rem;
-  margin: 0 -6px;
+  font-size: 2.6rem;
+  margin: 0 -2px;
   transform: translateX(var(--dx, 0px)) rotate(var(--rot, 0deg));
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
 }
 
 .reveal-bomb-glass {
+  /* sem backdrop-filter de propósito: dentro da janela com overflow
+     hidden, o blur de fundo podia "vazar" para fora dos limites do
+     recorte em alguns motores de render -- um vidro só com gradiente e
+     brilho é mais robusto e já dá o efeito pedido. */
   position: relative;
-  width: 74px;
-  height: 74px;
-  border-radius: 50%;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.05));
-  backdrop-filter: blur(8px) saturate(160%);
-  -webkit-backdrop-filter: blur(8px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  width: 86px;
+  height: 86px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.06));
+  border: 1px solid rgba(255, 255, 255, 0.28);
   box-shadow:
     inset 0 2px 3px rgba(255, 255, 255, 0.35),
-    inset 0 -4px 8px rgba(0, 0, 0, 0.35),
-    0 8px 18px rgba(0, 0, 0, 0.45);
+    inset 0 -4px 8px rgba(0, 0, 0, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .reveal-bomb-img {
-  width: 60%;
-  height: 60%;
+  width: 68%;
+  height: 68%;
   object-fit: contain;
   filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
 }
 
-/* O texto a dizer o que saiu -- sem isto um presente vazio parece um
-   bug em vez de um resultado do jogo. */
+/* O texto a dizer o que saiu, mesmo no centro do ecrã e bem grande --
+   sem isto um presente vazio parece um bug em vez de um resultado do
+   jogo, e tinha de se destacar, não ficar escondido junto ao presente. */
 .reveal-label {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 32px;
+  pointer-events: none;
   color: #fff;
-  font-weight: 700;
-  font-size: 1.05rem;
+  font-weight: 800;
+  font-size: 2rem;
+  line-height: 1.25;
   text-align: center;
   letter-spacing: 0.01em;
-  min-height: 1.4em;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
   opacity: 0;
-  filter: blur(10px);
-  transform: translateY(14px);
-  transition: opacity 0.6s ease, filter 0.6s ease, transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+  filter: blur(16px);
+  transform: translateY(18px);
+  transition: opacity 0.7s ease, filter 0.7s ease, transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .reveal-label.shown {

@@ -762,6 +762,12 @@
 
   // ---------- Suitcase Game ----------
   let suitcaseDecideTimer = null;
+  // Quem escolhe vê o conteúdo logo ao abrir a mala (cinematic), mas quem
+  // ganha/perde só se sabe depois de o outro decidir trocar ou não -- se
+  // isso chegar enquanto o nosso holofote ainda está a decorrer, guarda-se
+  // e só mostra o ecrã de fim de jogo quando a cinematic acabar.
+  let giftCinematicRunning = false;
+  let pendingGameOver = null;
 
   const GIFT_LABELS = {
     jackpot: 'You found the money!',
@@ -812,6 +818,7 @@
   // texto confirma o resultado -- só para quem escolheu (ver
   // suitcase-reveal mais abaixo, que só chega a este socket).
   function playGiftRevealCinematic(content) {
+    giftCinematicRunning = true;
     revealGift.className = 'reveal-gift';
     revealContent.innerHTML = '';
     revealLabel.className = 'reveal-label';
@@ -869,6 +876,12 @@
       suitcaseGrid.classList.remove('return-in');
       void suitcaseGrid.offsetWidth;
       suitcaseGrid.classList.add('return-in');
+      giftCinematicRunning = false;
+      if (pendingGameOver) {
+        const { winner, score } = pendingGameOver;
+        pendingGameOver = null;
+        showGameOver(winner, score);
+      }
     }, tClose);
   }
 
@@ -923,7 +936,13 @@
         : 'Ask your questions, then decide.';
     }
 
-    if (state.phase === 'ended') showGameOver(state.winner, state.score);
+    if (state.phase === 'ended') {
+      if (giftCinematicRunning) {
+        pendingGameOver = { winner: state.winner, score: state.score };
+      } else {
+        showGameOver(state.winner, state.score);
+      }
+    }
   });
 
   suitcaseButtons.forEach((btn, i) => {

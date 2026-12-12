@@ -205,18 +205,21 @@ class Room {
     s.pickedIndex = null;
 
     if (content === 'bomb') {
+      // Quem fica com a bomba perde logo -- o outro ganha a ronda.
       this.phase = 'ended';
       this.winner = holder === 'p1' ? 2 : 1;
       this.score[holder === 'p1' ? 'p2' : 'p1'] += 1;
+    } else if (content === 'jackpot') {
+      // Quem fica com o milhão ganha logo -- não há mais rondas a jogar.
+      this.phase = 'ended';
+      this.winner = holder === 'p1' ? 1 : 2;
+      this.score[holder] += 1;
+    } else if (s.opened.every(Boolean)) {
+      this.phase = 'ended';
+      this.winner = 'draw';
     } else {
-      if (content === 'jackpot') this.score[holder] += 1;
-      if (s.opened.every(Boolean)) {
-        this.phase = 'ended';
-        this.winner = 'draw';
-      } else {
-        s.chooserRole = askerRole;
-        s.round += 1;
-      }
+      s.chooserRole = askerRole;
+      s.round += 1;
     }
     this.broadcastSuitcaseState();
   }
