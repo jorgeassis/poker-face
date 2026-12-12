@@ -153,12 +153,19 @@ button {
     0 10px 34px rgba(0,0,0,0.4),
     inset 0 1px 0 rgba(255,255,255,0.3),
     inset 0 -1px 0 rgba(0,0,0,0.2);
-  transition: transform 0.85s cubic-bezier(0.22, 0.61, 0.36, 1), filter 0.85s ease, opacity 0.3s ease;
+  transition: transform 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.suit-btn:disabled {
-  opacity: 0.38;
-  filter: grayscale(0.6);
+.suit-btn:focus,
+.suit-btn:focus-visible {
+  outline: none;
+}
+
+/* Os 4 naipes têm de parecer sempre iguais -- não há nada a distinguir
+   visualmente os que ainda não têm jogo (ver suitDiamonds em main.js). */
+.suit-btn:hover {
+  transform: scale(1.04);
 }
 
 .suit-icon {
@@ -309,6 +316,27 @@ button {
     opacity: 0;
     transform: translateY(220px) scale(0.94);
     filter: blur(14px);
+  }
+}
+
+/* Saída da grelha de naipes ao escolher os ouros: tem de ser bem mais
+   rápida que o swoosh-out normal (o balão "A tua sala" usa 1.3s), para o
+   Create/Join Room entrar a seguir quase de imediato em vez de a transição
+   parecer lenta (ver suitDiamonds em main.js). */
+.suit-btn.swoosh-out-fast {
+  animation: suitSwooshOutFast 0.32s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes suitSwooshOutFast {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.88);
+    filter: blur(10px);
   }
 }
 

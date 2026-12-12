@@ -309,28 +309,27 @@
   // Só os ouros têm jogo implementado (o de fazer o outro rir, que já
   // existe) -- os outros 3 naipes ficam só visíveis para já (disabled no
   // HTML), à espera dos próximos jogos.
-  const GLASS_SWOOSH_OUT_MS = 1300;
+  const SUIT_SWOOSH_OUT_MS = 320;
   suitDiamonds.addEventListener('click', () => {
     playSound('click1');
     const suitButtons = Array.from(gamesScreen.querySelectorAll('.suit-btn'));
-    // playGlassSwooshOut() espera um balão com a animação "swoosh-out" (ver
-    // .suit-btn.swoosh-out no CSS); aqui são 4 ao mesmo tempo, por isso
-    // dispara-se em todos e o resto da transição só continua passado o
-    // tempo da animação, tal como a queda de vários balões em goHome().
+    // Saída rápida própria (ver .suit-btn.swoosh-out-fast no CSS) -- o
+    // balão "A tua sala" usa 1.3s, mas aqui tem de ser bem mais curto para
+    // o Create/Join Room entrar quase de imediato a seguir.
     suitButtons.forEach((btn) => {
-      btn.classList.remove('swoosh-out');
+      btn.classList.remove('swoosh-out-fast');
       void btn.offsetWidth;
-      btn.classList.add('swoosh-out');
+      btn.classList.add('swoosh-out-fast');
     });
     setTimeout(() => {
       animateReflow(childrenExcept(lobby, [startScreen, gamesScreen, menuScreen]), () => {
         gamesScreen.hidden = true;
         menuScreen.hidden = false;
       });
-      suitButtons.forEach((btn) => btn.classList.remove('swoosh-out'));
+      suitButtons.forEach((btn) => btn.classList.remove('swoosh-out-fast'));
       playGlassSwoosh(createCard);
       playGlassSwoosh(joinCard);
-    }, GLASS_SWOOSH_OUT_MS);
+    }, SUIT_SWOOSH_OUT_MS);
   });
 
   // O título faz de botão "voltar ao início" enquanto o menu 1v1 está
