@@ -300,17 +300,34 @@
 
   // O título faz de botão "voltar ao início" enquanto o menu 1v1 está
   // aberto: ao pairar o rato mostra "HOME" na mesma máscara/posição do
-  // "POKER FACE" (em vez de abrir espaço para um texto novo), e um
-  // clique/toque volta ao ecrã inicial. Num touchscreen não há hover
-  // persistente, por isso o toque já volta logo ao início.
-  titleMask.addEventListener('mouseenter', () => {
-    if (titleMask.classList.contains('menu-open')) titleMask.classList.add('show-home');
-  });
-  titleMask.addEventListener('mouseleave', () => titleMask.classList.remove('show-home'));
+  // "POKER FACE" (em vez de abrir espaço para um texto novo). Num
+  // touchscreen não há hover, por isso o 1º toque só revela "HOME" (sem
+  // navegar); um 2º toque no título é que navega. Tocar fora do título
+  // enquanto "HOME" está visível faz voltar a mostrar "POKER FACE".
+  // (hover: none)/(pointer: coarse) identifica ecrãs táteis de forma
+  // explícita, em vez de depender da ordem natural de mouseenter/click (que
+  // em ferramentas de automação por rato nunca reflete um toque real).
+  const isTouchDevice = matchMedia('(hover: none), (pointer: coarse)').matches;
+
+  if (!isTouchDevice) {
+    titleMask.addEventListener('mouseenter', () => {
+      if (titleMask.classList.contains('menu-open')) titleMask.classList.add('show-home');
+    });
+    titleMask.addEventListener('mouseleave', () => titleMask.classList.remove('show-home'));
+  }
   titleMask.addEventListener('click', () => {
     if (!titleMask.classList.contains('menu-open')) return;
+    if (isTouchDevice && !titleMask.classList.contains('show-home')) {
+      titleMask.classList.add('show-home');
+      return;
+    }
     playSound('click4');
     goHome();
+  });
+  document.addEventListener('click', (e) => {
+    if (titleMask.classList.contains('show-home') && !titleMask.contains(e.target)) {
+      titleMask.classList.remove('show-home');
+    }
   });
 
   // Volta do menu "criar sala / entrar numa sala" para o ecrã inicial, com
