@@ -274,7 +274,7 @@
     document.addEventListener(evt, unlockAudio, { once: true })
   );
 
-  function playSound(name) {
+  function playSound(name, volumeScale = 1) {
     const buffer = soundBuffers[name];
     if (!audioCtx || !buffer) return;
     // Depois de usar a câmara/WebRTC durante um jogo todo, telemóveis (sobretudo
@@ -286,7 +286,7 @@
     const source = audioCtx.createBufferSource();
     source.buffer = buffer;
     const gain = audioCtx.createGain();
-    gain.gain.value = SOUND_VOLUME;
+    gain.gain.value = SOUND_VOLUME * volumeScale;
     source.connect(gain).connect(audioCtx.destination);
     source.start(0);
   }
@@ -369,7 +369,7 @@
 
   document.addEventListener('click', (e) => {
     if (selectedSuitBtn && !selectedSuitBtn.contains(e.target)) {
-      playSound('click2');
+      playSound('click2', 0.5);
       deselectSuit();
     }
   });
