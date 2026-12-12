@@ -5,7 +5,7 @@
   const lobby = el('lobby');
   const logo = el('logo');
   const wakeOverlay = el('wakeOverlay');
-  const title = el('title');
+  const titleMask = el('titleMask');
   const tagline = el('tagline');
   const btn1v1 = el('btn1v1');
   const btnAbout = el('btnAbout');
@@ -189,7 +189,7 @@
     entranceStarted = true;
     logo.classList.remove('entrance-hidden');
     logo.classList.add('logo-swoosh-in');
-    [title, tagline, btn1v1, btnAbout].forEach((e) => {
+    [titleMask, tagline, btn1v1, btnAbout].forEach((e) => {
       e.classList.remove('entrance-hidden');
       e.classList.add('fade-up-in');
     });
@@ -281,8 +281,22 @@
       menuScreen.hidden = false;
     });
 
+    titleMask.classList.add('menu-open');
     playGlassSwoosh(createCard);
     playGlassSwoosh(joinCard);
+  });
+
+  // O título faz de botão "voltar ao início" enquanto o menu 1v1 está
+  // aberto: ao pairar o rato mostra "HOME" na mesma máscara/posição do
+  // "POKER FACE" (em vez de abrir espaço para um texto novo), e um
+  // clique/toque volta ao ecrã inicial. Num touchscreen não há hover
+  // persistente, por isso o toque já volta logo ao início.
+  titleMask.addEventListener('mouseenter', () => {
+    if (titleMask.classList.contains('menu-open')) titleMask.classList.add('show-home');
+  });
+  titleMask.addEventListener('mouseleave', () => titleMask.classList.remove('show-home'));
+  titleMask.addEventListener('click', () => {
+    if (titleMask.classList.contains('menu-open')) location.reload();
   });
 
   el('btnAbout').addEventListener('click', () => {

@@ -59,12 +59,38 @@ button {
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
 }
 
-#lobby h1 {
+/* Máscara do título: um retângulo do tamanho exato de uma linha de texto,
+   com overflow escondido. Lá dentro, #titleSwap empilha "POKER FACE" e
+   "HOME" e desliza verticalmente -- por isso parece que um texto
+   desaparece e o outro aparece no mesmo sítio, nunca saindo do retângulo. */
+#titleMask {
+  position: relative;
+  height: 3.8rem;
+  overflow: hidden;
+  cursor: default;
+}
+
+#titleMask.menu-open {
+  cursor: pointer;
+}
+
+#titleSwap {
+  transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+#titleMask.show-home #titleSwap {
+  transform: translateY(-3.8rem);
+}
+
+#titleMask h1 {
   font-family: Impact, "Anton", "Arial Narrow Bold", sans-serif;
   font-size: 3.3rem;
   margin: 0;
   letter-spacing: 0.04em;
   color: var(--text);
+  height: 3.8rem;
+  line-height: 3.8rem;
+  text-align: center;
 }
 
 #lobby .tagline {
@@ -239,7 +265,7 @@ button {
   animation: fadeUpBlurIn 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
-#lobby h1.fade-up-in { animation-delay: 0.08s; }
+#titleMask.fade-up-in { animation-delay: 0.08s; }
 #lobby .tagline.fade-up-in { animation-delay: 0.16s; }
 #btn1v1.fade-up-in { animation-delay: 0.24s; }
 #btnAbout.fade-up-in { animation-delay: 0.32s; }
