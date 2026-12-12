@@ -25,6 +25,19 @@ html, body {
   user-select: none;
 }
 
+/* Textura de grão subtil por cima de tudo, para o fundo escuro não ficar
+   tão liso/plano. Discreta de propósito — "sem exagerar". */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  opacity: 0.035;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
 button {
   font-family: inherit;
   cursor: pointer;
