@@ -210,18 +210,35 @@
   });
 
   // ---------- Sons ----------
-  const sounds = {
-    click1: new Audio('sounds/glass-click-1.mp3'),
-    click2: new Audio('sounds/glass-click-2.mp3'),
-    click3: new Audio('sounds/glass-click-3.mp3'),
+  // Usa a Web Audio API em vez de <audio>: os ficheiros são descodificados
+  // para memória assim que a página carrega, por isso tocar não depende de
+  // ir buscar/descodificar o ficheiro nesse instante (o que causava o atraso
+  // notado a seguir ao clique).
+  const SOUND_VOLUME = 0.45;
+  const soundUrls = {
+    click1: 'sounds/glass-click-1.mp3',
+    click2: 'sounds/glass-click-2.mp3',
+    click3: 'sounds/glass-click-3.mp3',
   };
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const soundBuffers = {};
+  Object.entries(soundUrls).forEach(([name, url]) => {
+    fetch(url)
+      .then((r) => r.arrayBuffer())
+      .then((data) => audioCtx.decodeAudioData(data))
+      .then((buffer) => { soundBuffers[name] = buffer; })
+      .catch(() => {});
+  });
   function playSound(name) {
-    const base = sounds[name];
-    if (!base) return;
-    // Clona o <audio> para o som poder voltar a tocar mesmo que o anterior
-    // ainda não tenha acabado (cliques rápidos a seguir uns aos outros).
-    const node = base.cloneNode();
-    node.play().catch(() => {});
+    const buffer = soundBuffers[name];
+    if (!buffer) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    const gain = audioCtx.createGain();
+    gain.gain.value = SOUND_VOLUME;
+    source.connect(gain).connect(audioCtx.destination);
+    source.start(0);
   }
 
   // ---------- Ecrã inicial ----------
