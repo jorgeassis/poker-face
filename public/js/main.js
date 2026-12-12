@@ -38,6 +38,7 @@
   const overlayGameover = el('overlayGameover');
   const gameoverResult = el('gameoverResult');
   const gameoverScore = el('gameoverScore');
+  const btnRematch = el('btnRematch');
 
   let role = null; // 'p1' | 'p2'
   let localDetector = null;
@@ -589,8 +590,10 @@
   function showGameOver(winner, score) {
     const won = (role === 'p1' && winner === 1) || (role === 'p2' && winner === 2);
     gameoverResult.textContent = winner === 'draw' ? 'DRAW' : won ? 'YOU WON' : 'YOU LOST';
-    gameoverResult.classList.toggle('won', winner !== 'draw' && won);
-    gameoverResult.classList.toggle('lost', winner !== 'draw' && !won);
+
+    // O botão de revanche muda de texto consoante quem ganhou -- "Rematch"
+    // para quem ganhou (ou empate), "Revenge" para quem perdeu.
+    btnRematch.textContent = winner !== 'draw' && !won ? 'Revenge' : 'Rematch';
 
     const yourScore = role === 'p2' ? score.p2 : score.p1;
     const otherScore = role === 'p2' ? score.p1 : score.p2;
@@ -609,7 +612,7 @@
     socket.emit('ready');
   });
 
-  el('btnRematch').addEventListener('click', () => socket.emit('rematch'));
+  btnRematch.addEventListener('click', () => socket.emit('rematch'));
 
   // Sai do jogo e volta ao ecrã inicial. Um reload simples garante que a
   // câmara/WebRTC/socket ficam todos bem largados, sem ter de desfazer à

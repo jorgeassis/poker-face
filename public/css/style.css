@@ -555,9 +555,6 @@ button {
   line-height: 1;
 }
 
-.gameover-result.won { color: var(--ok); }
-.gameover-result.lost { color: var(--danger); }
-
 .gameover-score {
   font-size: 1.6rem;
   font-weight: 700;
