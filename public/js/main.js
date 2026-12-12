@@ -36,8 +36,8 @@
   const overlayCountdown = el('overlayCountdown');
   const countdownNumber = el('countdownNumber');
   const overlayGameover = el('overlayGameover');
-  const gameoverTitle = el('gameoverTitle');
-  const gameoverWinner = el('gameoverWinner');
+  const gameoverResult = el('gameoverResult');
+  const gameoverScore = el('gameoverScore');
 
   let role = null; // 'p1' | 'p2'
   let localDetector = null;
@@ -419,18 +419,19 @@
       toggleDot('p2', state.laughing.p2);
     }
 
-    if (state.phase === 'ended') showGameOver(state.winner);
+    if (state.phase === 'ended') showGameOver(state.winner, state.score);
   });
 
-  function showGameOver(winner) {
-    if (winner === 'draw') {
-      gameoverTitle.textContent = '🤝 Empate! Ninguém riu o suficiente.';
-      gameoverWinner.textContent = 'Acabou o tempo (50-50)';
-    } else {
-      const won = (role === 'p1' && winner === 1) || (role === 'p2' && winner === 2);
-      gameoverTitle.textContent = won ? '😂 Perdeste a compostura… mas ganhaste o jogo!' : '🫠 Riste-te. Perdeste.';
-      gameoverWinner.textContent = `Jogador ${winner} venceu`;
-    }
+  function showGameOver(winner, score) {
+    const won = (role === 'p1' && winner === 1) || (role === 'p2' && winner === 2);
+    gameoverResult.textContent = winner === 'draw' ? 'DRAW' : won ? 'YOU WON' : 'YOU LOST';
+    gameoverResult.classList.toggle('won', winner !== 'draw' && won);
+    gameoverResult.classList.toggle('lost', winner !== 'draw' && !won);
+
+    const yourScore = role === 'p2' ? score.p2 : score.p1;
+    const otherScore = role === 'p2' ? score.p1 : score.p2;
+    gameoverScore.textContent = `${yourScore} / ${otherScore}`;
+
     overlayGameover.hidden = false;
   }
 
@@ -445,6 +446,11 @@
   });
 
   el('btnRematch').addEventListener('click', () => socket.emit('rematch'));
+
+  // Sai do jogo e volta ao ecrã inicial. Um reload simples garante que a
+  // câmara/WebRTC/socket ficam todos bem largados, sem ter de desfazer à
+  // mão cada estado (peer connection, streams, sala, pontuação, etc.).
+  el('btnBackHome').addEventListener('click', () => location.reload());
 
   socket.on('player-left', () => {
     hint.textContent = 'O outro jogador desligou-se.';

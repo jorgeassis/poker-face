@@ -45,6 +45,7 @@ class Room {
     this.gameStartedAt = 0;
     this.winner = null;
     this.interval = null;
+    this.score = { p1: 0, p2: 0 }; // vitórias acumuladas nesta sala (entre revanches)
   }
 
   other(role) {
@@ -72,6 +73,7 @@ class Room {
       winner: this.winner,
       bothConnected: !!(this.sockets.p1 && this.sockets.p2),
       laughing: this.laughing,
+      score: this.score,
     };
   }
 
@@ -131,6 +133,8 @@ class Room {
     }
 
     if (this.phase === 'ended') {
+      if (this.winner === 1) this.score.p1 += 1;
+      else if (this.winner === 2) this.score.p2 += 1;
       clearInterval(this.interval);
       this.interval = null;
     }

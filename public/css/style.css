@@ -275,7 +275,7 @@ button {
   filter: brightness(0.88);
 }
 
-.btn-primary { background: linear-gradient(135deg, var(--p1-color), var(--p2-color)); }
+.btn-primary { background: linear-gradient(135deg, #8a1030, var(--p1-color)); }
 .btn-secondary { background: #262633; color: var(--text); }
 .btn:disabled { opacity: 0.5; }
 
@@ -481,14 +481,41 @@ button {
   font-weight: 800;
 }
 
-.gameover-title {
-  font-size: 1.8rem;
-  font-weight: 800;
+.gameover-result {
+  font-family: Impact, "Anton", "Arial Narrow Bold", sans-serif;
+  font-size: 3.2rem;
+  letter-spacing: 0.03em;
+  line-height: 1;
 }
 
-.gameover-winner {
-  font-size: 1.1rem;
+.gameover-result.won { color: var(--ok); }
+.gameover-result.lost { color: var(--danger); }
+
+.gameover-score {
+  font-size: 1.6rem;
+  font-weight: 700;
   color: var(--muted);
+  letter-spacing: 0.05em;
+}
+
+.gameover-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 320px;
+  margin-top: 12px;
+}
+
+.btn-glass {
+  background: linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0.03));
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: var(--text);
+  box-shadow:
+    0 10px 24px rgba(0,0,0,0.35),
+    inset 0 1px 0 rgba(255,255,255,0.25);
 }
 
 .hint {

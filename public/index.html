@@ -98,9 +98,12 @@
   </div>
 
   <div class="overlay" id="overlayGameover" hidden>
-    <div class="gameover-title" id="gameoverTitle">Fim de jogo</div>
-    <div class="gameover-winner" id="gameoverWinner"></div>
-    <button class="btn btn-primary" id="btnRematch">Jogar outra vez</button>
+    <div class="gameover-result" id="gameoverResult">YOU WON</div>
+    <div class="gameover-score" id="gameoverScore">1 / 0</div>
+    <div class="gameover-actions">
+      <button class="btn btn-primary" id="btnRematch">Play Again</button>
+      <button class="btn btn-glass" id="btnBackHome">Back to Home</button>
+    </div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
