@@ -25,11 +25,14 @@ html, body {
   -webkit-overflow-scrolling: touch;
   -webkit-user-select: none;
   user-select: none;
+  /* impede o double-tap-to-zoom do Safari no iPhone sem bloquear o scroll */
+  touch-action: manipulation;
 }
 
 button {
   font-family: inherit;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 /* ---------- Lobby ---------- */
