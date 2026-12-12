@@ -219,6 +219,7 @@
     click1: 'sounds/glass-click-1.mp3',
     click2: 'sounds/glass-click-2.mp3',
     click3: 'sounds/glass-click-3.mp3',
+    click4: 'sounds/glass-click-4.mp3',
   };
 
   // Os ficheiros em si podem ser descarregados já, sem precisar de nenhum
@@ -298,7 +299,9 @@
   });
   titleMask.addEventListener('mouseleave', () => titleMask.classList.remove('show-home'));
   titleMask.addEventListener('click', () => {
-    if (titleMask.classList.contains('menu-open')) goHome();
+    if (!titleMask.classList.contains('menu-open')) return;
+    playSound('click4');
+    goHome();
   });
 
   // Volta do menu "criar sala / entrar numa sala" para o ecrã inicial, com
