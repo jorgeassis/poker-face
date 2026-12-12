@@ -74,14 +74,14 @@
 
     el.style.transition = 'none';
     el.style.transform = `translateY(${deltaY}px)${opts.fadeOut ? ' rotate(-8deg) scale(0.82)' : ''}`;
-    el.style.filter = `blur(6px)${baseFilter ? ' ' + baseFilter : ''}`;
+    if (!opts.noBlur) el.style.filter = `blur(6px)${baseFilter ? ' ' + baseFilter : ''}`;
     if (opts.fadeOut) el.style.opacity = '1';
     el.getBoundingClientRect(); // força reflow antes de ligar a transição
 
     requestAnimationFrame(() => {
-      el.style.transition = `transform ${duration}ms cubic-bezier(0.22, 0.61, 0.36, 1), filter ${duration}ms ease${opts.fadeOut ? `, opacity ${duration}ms ease` : ''}`;
+      el.style.transition = `transform ${duration}ms cubic-bezier(0.22, 0.61, 0.36, 1)${opts.noBlur ? '' : `, filter ${duration}ms ease`}${opts.fadeOut ? `, opacity ${duration}ms ease` : ''}`;
       el.style.transform = '';
-      el.style.filter = `blur(0px)${baseFilter ? ' ' + baseFilter : ''}`;
+      if (!opts.noBlur) el.style.filter = `blur(0px)${baseFilter ? ' ' + baseFilter : ''}`;
       if (opts.fadeOut) el.style.opacity = '0';
     });
 
@@ -310,63 +310,55 @@
     // como se o rato tivesse saído: o título volta já a "POKER FACE" antes
     // de o resto da transição começar.
     titleMask.classList.remove('show-home');
+    titleMask.classList.remove('menu-open');
+
+    // O logo/título/tagline deslizam (sem desfoque, só a posição muda) da
+    // posição atual para a de repouso do ecrã inicial -- mede-se antes de
+    // qualquer mudança, tal como no resto do FLIP usado no site.
+    const flipEls = childrenExcept(lobby, [startScreen, menuScreen]);
+    const firstRects = flipEls.map((e) => e.getBoundingClientRect());
+
+    // O menuScreen fica pinado exatamente onde estava no ecrã (fixed), para
+    // os balões poderem continuar a cair/desfocar no mesmo sítio por cima,
+    // enquanto o resto do layout já passa para o ecrã inicial por baixo.
+    const menuRect = menuScreen.getBoundingClientRect();
+    menuScreen.style.position = 'fixed';
+    menuScreen.style.left = `${menuRect.left}px`;
+    menuScreen.style.top = `${menuRect.top}px`;
+    menuScreen.style.width = `${menuRect.width}px`;
+    menuScreen.style.margin = '0';
+    menuScreen.style.zIndex = '10';
+
+    startScreen.hidden = false;
+
+    flipEls.forEach((e, i) => slideToNewPosition(e, firstRects[i], { duration: HOME_TRANSITION_MS, noBlur: true }));
 
     const visibleCards = [createCard, joinCard, ...(roomCard.hidden ? [] : [roomCard])];
-
-    // Cada balão visível sai "pinado" na posição exata do ecrã (fixed) e
-    // tirado do menuScreen, para poder continuar a cair/desfocar por cima,
-    // independente do menuScreen desaparecer já a seguir -- tudo ao mesmo
-    // tempo, em vez de esperar pelos balões para só depois mexer no resto.
     visibleCards.forEach((card) => {
-      const r = card.getBoundingClientRect();
-      const originalNextSibling = card.nextSibling;
-      document.body.appendChild(card);
-
-      card.style.position = 'fixed';
-      card.style.left = `${r.left}px`;
-      card.style.top = `${r.top}px`;
-      card.style.width = `${r.width}px`;
-      card.style.margin = '0';
-      card.style.zIndex = '40';
-
       card.classList.remove('fall-out');
       void card.offsetWidth;
       card.classList.add('fall-out');
-
-      card.addEventListener(
-        'animationend',
-        () => {
-          // só "A tua sala" começa escondida por omissão; criar/entrar
-          // ficam sempre visíveis dentro do menuScreen (que esconde tudo).
-          if (card === roomCard) card.hidden = true;
-          card.classList.remove('fall-out');
-          card.style.position = '';
-          card.style.left = '';
-          card.style.top = '';
-          card.style.width = '';
-          card.style.margin = '';
-          card.style.zIndex = '';
-          menuScreen.insertBefore(card, originalNextSibling);
-        },
-        { once: true }
-      );
     });
 
-    animateReflow(
-      childrenExcept(lobby, [startScreen, menuScreen]).map((e) => [e, { duration: HOME_TRANSITION_MS }]),
-      () => {
-        menuScreen.hidden = true;
-        startScreen.hidden = false;
-      }
-    );
-
-    titleMask.classList.remove('menu-open');
-
+    // O 1v1/Sobre entram de cima a focar, por cima dos balões antigos (que
+    // a esta altura já estão só desfoque), em sincronia com tudo o resto.
     [btn1v1, btnAbout].forEach((e) => {
       e.classList.remove('fall-in');
       void e.offsetWidth;
       e.classList.add('fall-in');
     });
+
+    setTimeout(() => {
+      menuScreen.hidden = true;
+      menuScreen.style.position = '';
+      menuScreen.style.left = '';
+      menuScreen.style.top = '';
+      menuScreen.style.width = '';
+      menuScreen.style.margin = '';
+      menuScreen.style.zIndex = '';
+      visibleCards.forEach((card) => card.classList.remove('fall-out'));
+      if (!roomCard.hidden) roomCard.hidden = true;
+    }, HOME_TRANSITION_MS);
   }
 
   el('btnAbout').addEventListener('click', () => {
