@@ -138,6 +138,17 @@ button {
   max-width: 360px;
 }
 
+/* Regista --hover-scale como um número real (não só texto), para dar para
+   fazer transition a ele próprio -- sem isto, mudar a variável salta logo
+   para o valor novo em vez de subir suavemente, o que é bem visível
+   enquanto a entrada da grelha (glassSwoosh) ainda está a animar o
+   transform por cima (ver .suit-btn:hover mais abaixo). */
+@property --hover-scale {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
 .suit-btn {
   position: relative;
   background: linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0.03));
@@ -153,7 +164,7 @@ button {
     0 10px 34px rgba(0,0,0,0.4),
     inset 0 1px 0 rgba(255,255,255,0.3),
     inset 0 -1px 0 rgba(0,0,0,0.2);
-  transition: transform 0.2s ease;
+  transition: transform 0.2s ease, --hover-scale 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
