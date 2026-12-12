@@ -22,7 +22,7 @@
   const suitcaseCamOther = el('suitcaseCamOther');
   const suitcaseVideoOther = el('suitcaseVideoOther');
   const suitcaseGrid = el('suitcaseGrid');
-  const suitcaseButtons = Array.from(suitcaseGrid.querySelectorAll('.suitcase-btn'));
+  const suitcaseButtons = Array.from(suitcaseGrid.querySelectorAll('.gift-btn'));
   const suitcaseHint = el('suitcaseHint');
   const suitcaseDecide = el('suitcaseDecide');
   const btnSuitcaseKeep = el('btnSuitcaseKeep');

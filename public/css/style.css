@@ -614,10 +614,10 @@ button {
   margin-top: -6px;
 }
 
-.suitcase-btn {
+.gift-btn {
   position: relative;
-  width: 58px;
-  height: 64px;
+  width: 56px;
+  height: 72px;
   background: none;
   border: none;
   padding: 0;
@@ -625,72 +625,56 @@ button {
   transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-.suitcase-btn:focus,
-.suitcase-btn:focus-visible {
+.gift-btn:focus,
+.gift-btn:focus-visible {
   outline: none;
 }
 
-.suitcase-btn.locked {
+.gift-btn.locked {
   pointer-events: none;
 }
 
-.suitcase-btn.locked:not(.opened):not(.picked) {
+.gift-btn.locked:not(.opened):not(.picked) {
   opacity: 0.55;
 }
 
-.suitcase-btn.picked {
+.gift-btn.picked {
   transform: translateY(-8px) scale(1.08);
   z-index: 2;
 }
 
-.suitcase-base {
+/* O presente: duas máscaras recortadas da mesma imagem (caixa + laço),
+   cada uma pintada com a sua própria cor/gradiente -- a caixa com o
+   cinzento "glass" dos balões, o laço com o gradiente vermelho dos
+   botões (ver gift-box-mask.png / gift-ribbon-mask.png). */
+.gift-icon {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 68%;
-  border-radius: 8px;
+  inset: 0 0 16px 0;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  transition: transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.4s ease;
+}
+
+.gift-icon-box {
+  background: linear-gradient(145deg, rgba(190,190,206,0.95), rgba(68,68,84,0.85));
+  box-shadow: inset 0 2px 3px rgba(255,255,255,0.3), inset 0 -4px 8px rgba(0,0,0,0.35);
+  backdrop-filter: blur(6px) saturate(160%);
+  -webkit-backdrop-filter: blur(6px) saturate(160%);
+  -webkit-mask-image: url(../images/gift-box-mask.png);
+  mask-image: url(../images/gift-box-mask.png);
+}
+
+.gift-icon-ribbon {
   background: linear-gradient(135deg, #8a1030, var(--p1-color));
-  box-shadow: 0 6px 14px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.25);
-  z-index: 0;
+  -webkit-mask-image: url(../images/gift-ribbon-mask.png);
+  mask-image: url(../images/gift-ribbon-mask.png);
 }
 
-/* Abrir a mala: em vez de uma rotação 3D (frágil em Safari móvel, podia
-   ficar "pendurada" a meio da transição em alguns telemóveis), a tampa
-   simplesmente encolhe para cima e desaparece -- uma transição 2D simples
-   (scaleY + opacity), que nunca fica presa a meio. */
-.suitcase-lid {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 38%;
-  border-radius: 8px 8px 0 0;
-  background: linear-gradient(135deg, #8a1030, var(--p1-color));
-  box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25);
-  transform-origin: top center;
-  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
-  z-index: 2;
-}
-
-.suitcase-btn.opened .suitcase-lid {
-  transform: scaleY(0.05);
-  opacity: 0;
-}
-
-.suitcase-handle {
-  position: absolute;
-  top: -7px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 18px;
-  height: 9px;
-  border: 3px solid rgba(244,244,248,0.8);
-  border-bottom: none;
-  border-radius: 6px 6px 0 0;
-}
-
-.suitcase-number {
+.gift-number {
   position: absolute;
   bottom: 6px;
   left: 0;
@@ -702,27 +686,36 @@ button {
   z-index: 1;
 }
 
-.suitcase-glow {
+/* Abrir o presente: em vez de uma dobradiça/tampa 3D (frágil em Safari
+   móvel, podia ficar "pendurada" a meio da transição em alguns
+   telemóveis), o próprio presente encolhe/esbate um pouco e um brilho da
+   cor do conteúdo rebenta por trás -- só transform/opacity simples, nunca
+   fica preso a meio. */
+.gift-glow {
   position: absolute;
-  inset: 40% 8% 8% 8%;
-  border-radius: 6px;
+  inset: 10% 2% 22% 2%;
+  border-radius: 50%;
   opacity: 0;
   transition: opacity 0.3s ease;
   pointer-events: none;
-  z-index: 1;
 }
 
-.suitcase-btn.opened.content-jackpot .suitcase-glow {
+.gift-btn.opened .gift-icon {
+  transform: scale(0.9);
+  opacity: 0.55;
+}
+
+.gift-btn.opened.content-jackpot .gift-glow {
   opacity: 1;
   background: radial-gradient(circle, #ffe08a, transparent 70%);
 }
 
-.suitcase-btn.opened.content-poison .suitcase-glow {
+.gift-btn.opened.content-poison .gift-glow {
   opacity: 1;
   background: radial-gradient(circle, #a259ff, transparent 70%);
 }
 
-.suitcase-btn.opened.content-empty .suitcase-glow {
+.gift-btn.opened.content-empty .gift-glow {
   opacity: 0.5;
   background: radial-gradient(circle, #555, transparent 70%);
 }
