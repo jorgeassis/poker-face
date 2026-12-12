@@ -225,11 +225,12 @@ button {
   }
 }
 
-/* Volta ao início a partir do menu 1v1: os balões caem e desfocam, os
-   botões 1v1/Sobre entram de cima a focar -- tudo rápido e em sincronia
-   com o logo/título a descerem (ver goHome() em main.js). */
+/* Volta ao início a partir do menu 1v1: os balões caem e desfocam bem para
+   baixo primeiro (ao mesmo tempo que o logo/título descem); só a meio
+   dessa queda, já bem desfocados, é que os botões 1v1/Sobre começam a
+   descer de bem mais acima para o lugar deles (ver goHome() em main.js). */
 .lobby-card.fall-out {
-  animation: cardFallOut 0.45s cubic-bezier(0.4, 0, 1, 1) both;
+  animation: cardFallOut 0.7s cubic-bezier(0.4, 0, 1, 1) both;
 }
 
 @keyframes cardFallOut {
@@ -240,19 +241,19 @@ button {
   }
   100% {
     opacity: 0;
-    transform: translateY(50px) scale(0.94);
+    transform: translateY(220px) scale(0.94);
     filter: blur(14px);
   }
 }
 
 .fall-in {
-  animation: btnFallIn 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: btnFallIn 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 @keyframes btnFallIn {
   0% {
     opacity: 0;
-    transform: translateY(-40px);
+    transform: translateY(-160px);
     filter: blur(10px);
   }
   40% {

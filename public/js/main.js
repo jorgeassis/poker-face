@@ -304,7 +304,8 @@
   // Volta do menu "criar sala / entrar numa sala" para o ecrã inicial, com
   // os balões a desaparecerem e o logo/título/tagline a descerem de volta
   // à posição inicial, em vez de um reload que corta tudo de repente.
-  const HOME_TRANSITION_MS = 450;
+  const HOME_TRANSITION_MS = 700;
+  const HOME_BUTTONS_DELAY_MS = 320;
 
   function goHome() {
     // como se o rato tivesse saído: o título volta já a "POKER FACE" antes
@@ -329,6 +330,10 @@
     menuScreen.style.margin = '0';
     menuScreen.style.zIndex = '10';
 
+    // 1v1/Sobre ficam escondidos (não a animação ainda) até ser a vez
+    // deles, para não aparecerem já com o ecrã inicial, parados, antes de a
+    // queda deles começar.
+    [btn1v1, btnAbout].forEach((e) => e.classList.add('entrance-hidden'));
     startScreen.hidden = false;
 
     flipEls.forEach((e, i) => slideToNewPosition(e, firstRects[i], { duration: HOME_TRANSITION_MS, noBlur: true }));
@@ -340,13 +345,16 @@
       card.classList.add('fall-out');
     });
 
-    // O 1v1/Sobre entram de cima a focar, por cima dos balões antigos (que
-    // a esta altura já estão só desfoque), em sincronia com tudo o resto.
-    [btn1v1, btnAbout].forEach((e) => {
-      e.classList.remove('fall-in');
-      void e.offsetWidth;
-      e.classList.add('fall-in');
-    });
+    // Só a meio da queda dos balões antigos (já bem desfocados) é que o
+    // 1v1/Sobre começam a descer de bem mais acima para o lugar deles.
+    setTimeout(() => {
+      [btn1v1, btnAbout].forEach((e) => {
+        e.classList.remove('entrance-hidden');
+        e.classList.remove('fall-in');
+        void e.offsetWidth;
+        e.classList.add('fall-in');
+      });
+    }, HOME_BUTTONS_DELAY_MS);
 
     setTimeout(() => {
       menuScreen.hidden = true;
@@ -358,7 +366,7 @@
       menuScreen.style.zIndex = '';
       visibleCards.forEach((card) => card.classList.remove('fall-out'));
       if (!roomCard.hidden) roomCard.hidden = true;
-    }, HOME_TRANSITION_MS);
+    }, HOME_TRANSITION_MS + 50);
   }
 
   el('btnAbout').addEventListener('click', () => {
