@@ -27,6 +27,11 @@
   const suitcaseDecide = el('suitcaseDecide');
   const btnSuitcaseKeep = el('btnSuitcaseKeep');
   const btnSuitcaseTrade = el('btnSuitcaseTrade');
+  const overlayGiftReveal = el('overlayGiftReveal');
+  const revealFlash = el('revealFlash');
+  const spotlightStage = el('spotlightStage');
+  const revealGift = el('revealGift');
+  const revealBurst = el('revealBurst');
   const roomCard = el('roomCard');
   const roomCodeDisplay = el('roomCodeDisplay');
   const lobbyStatus = el('lobbyStatus');
@@ -757,11 +762,98 @@
   // ---------- Suitcase Game ----------
   let suitcaseDecideTimer = null;
 
+  // Tempos (ms) da sequência de holofote: escurece -> o foco de luz cresce
+  // -> o presente sobe devagarinho -> treme um instante -> abre e mostra o
+  // conteúdo -> fica visível uns segundos -> fecha e devolve o ecrã ao jogo.
+  const GIFT_FADE_MS = 450;
+  const GIFT_CONE_MS = 1100;
+  const GIFT_RISE_MS = 2400;
+  const GIFT_TREMBLE_MS = 450 * 2;
+  const GIFT_HOLD_MS = 3000;
+
+  function spawnRevealBills() {
+    revealBurst.innerHTML = '';
+    for (let i = 0; i < 7; i++) {
+      const bill = document.createElement('span');
+      bill.className = 'reveal-bill';
+      bill.textContent = '💵';
+      const angle = (Math.random() - 0.5) * 140;
+      const dist = 60 + Math.random() * 50;
+      const rad = (angle * Math.PI) / 180;
+      bill.style.setProperty('--tx', `${Math.sin(rad) * dist}px`);
+      bill.style.setProperty('--ty', `${-Math.cos(rad) * dist - 20}px`);
+      bill.style.setProperty('--r', `${(Math.random() - 0.5) * 50}deg`);
+      bill.style.animationDelay = `${i * 40}ms`;
+      revealBurst.appendChild(bill);
+    }
+  }
+
+  function spawnRevealBomb() {
+    revealBurst.innerHTML = '';
+    const bomb = document.createElement('span');
+    bomb.className = 'reveal-bomb-icon';
+    bomb.textContent = '💣';
+    revealBurst.appendChild(bomb);
+  }
+
+  // O holofote de teatro: escurece o ecrã, o foco de luz cresce, o
+  // presente escolhido sobe devagarinho de um "alçapão", treme um
+  // instante e abre, mostrando o conteúdo -- só para quem escolheu (ver
+  // suitcase-reveal mais abaixo, que só chega a este socket).
+  function playGiftRevealCinematic(content) {
+    revealGift.className = 'reveal-gift';
+    revealBurst.innerHTML = '';
+    overlayGiftReveal.className = 'overlay';
+    overlayGiftReveal.hidden = false;
+    void overlayGiftReveal.offsetWidth;
+
+    requestAnimationFrame(() => overlayGiftReveal.classList.add('show-black'));
+
+    const tConeOn = GIFT_FADE_MS;
+    const tRise = tConeOn + GIFT_CONE_MS;
+    const tTremble = tRise + GIFT_RISE_MS;
+    const tReveal = tTremble + GIFT_TREMBLE_MS;
+    const tClose = tReveal + GIFT_HOLD_MS;
+
+    setTimeout(() => overlayGiftReveal.classList.add('cone-on'), tConeOn);
+    setTimeout(() => overlayGiftReveal.classList.add('gift-rise'), tRise);
+    setTimeout(() => revealGift.classList.add('trembling'), tTremble);
+
+    setTimeout(() => {
+      revealGift.classList.remove('trembling');
+      revealGift.classList.add('opened', `content-${content}`);
+      if (content === 'jackpot') {
+        playSound('click1');
+        spawnRevealBills();
+      } else if (content === 'bomb') {
+        playSound('click4');
+        spotlightStage.classList.add('shake');
+        revealFlash.classList.add('flash');
+        spawnRevealBomb();
+        setTimeout(() => spotlightStage.classList.remove('shake'), 500);
+        setTimeout(() => revealFlash.classList.remove('flash'), 600);
+      } else {
+        playSound('click2', 0.6);
+      }
+    }, tReveal);
+
+    setTimeout(() => {
+      overlayGiftReveal.hidden = true;
+      overlayGiftReveal.className = 'overlay';
+      revealGift.className = 'reveal-gift';
+      revealBurst.innerHTML = '';
+      suitcaseGrid.classList.remove('return-in');
+      void suitcaseGrid.offsetWidth;
+      suitcaseGrid.classList.add('return-in');
+    }, tClose);
+  }
+
   socket.on('suitcase-reveal', ({ index, content }) => {
     // Só chega a este socket quando é a nossa vez de escolher -- o outro
     // jogador nunca recebe este evento, por isso a mala dele nunca abre
     // com a cor do conteúdo (ver pickSuitcase no servidor).
     suitcaseButtons[index].classList.add('opened', `content-${content}`);
+    playGiftRevealCinematic(content);
   });
 
   socket.on('suitcase-state', (state) => {
@@ -861,7 +953,7 @@
     });
     if (gameMode === 'suitcase') {
       suitcaseButtons.forEach((b) => {
-        b.classList.remove('opened', 'picked', 'locked', 'content-jackpot', 'content-poison', 'content-empty');
+        b.classList.remove('opened', 'picked', 'locked', 'content-jackpot', 'content-bomb', 'content-empty');
       });
       suitcaseDecide.hidden = true;
       suitcaseHint.textContent = 'Waiting for the other player…';

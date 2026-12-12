@@ -164,7 +164,7 @@ class Room {
     this.phase = 'playing';
     this.winner = null;
     this.suit = {
-      contents: shuffle(['jackpot', 'poison', 'empty', 'empty', 'empty']),
+      contents: shuffle(['jackpot', 'bomb', 'empty', 'empty', 'empty']),
       opened: [false, false, false, false, false],
       chooserRole: 'p1',
       round: 1,
@@ -204,7 +204,7 @@ class Room {
     s.lastResult = { index, content, holder, traded: trade };
     s.pickedIndex = null;
 
-    if (content === 'poison') {
+    if (content === 'bomb') {
       this.phase = 'ended';
       this.winner = holder === 'p1' ? 2 : 1;
       this.score[holder === 'p1' ? 'p2' : 'p1'] += 1;
