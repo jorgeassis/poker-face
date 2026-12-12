@@ -435,7 +435,7 @@
       }
 
       roomCodeDisplay.textContent = res.code;
-      lobbyStatus.textContent = 'Waiting for the other player to join with this code…';
+      lobbyStatus.textContent = 'Waiting for other players to join…';
 
       // reinicia sempre a animação de entrada, mesmo que já estivesse a meio
       playGlassSwoosh(roomCard);
