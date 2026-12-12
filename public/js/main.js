@@ -220,7 +220,11 @@
     click2: 'sounds/glass-click-2.mp3',
     click3: 'sounds/glass-click-3.mp3',
   };
-  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  // latencyHint "interactive" pede buffers de saída mais pequenos: sem isto
+  // o Safari tende a usar buffers maiores (pensados para poupar bateria),
+  // o que causa um atraso fixo e constante entre o clique e o som a sair
+  // (ao contrário do Chrome, que já usa buffers pequenos por omissão).
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
   const soundBuffers = {};
   Object.entries(soundUrls).forEach(([name, url]) => {
     fetch(url)
