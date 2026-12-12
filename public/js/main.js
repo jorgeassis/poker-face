@@ -275,6 +275,12 @@
   function playSound(name) {
     const buffer = soundBuffers[name];
     if (!audioCtx || !buffer) return;
+    // Depois de usar a câmara/WebRTC durante um jogo todo, telemóveis (sobretudo
+    // iOS) por vezes suspendem o AudioContext sozinhos a meio da sessão -- sem
+    // isto, os sons ficavam mudos dali em diante, já que só havia um
+    // "desbloqueio" no primeiro gesto da página inteira. resume() não faz nada
+    // se já estiver a correr, por isso é seguro chamar sempre.
+    if (audioCtx.state === 'suspended') audioCtx.resume();
     const source = audioCtx.createBufferSource();
     source.buffer = buffer;
     const gain = audioCtx.createGain();
@@ -679,7 +685,9 @@
   // mão cada estado (peer connection, streams, sala, pontuação, etc.).
   btnBackHome.addEventListener('click', () => {
     playSound('click4');
-    location.reload();
+    // reload() de seguida cortava o som a meio antes de sequer começar a
+    // tocar -- dá-se-lhe um instante para arrancar primeiro.
+    setTimeout(() => location.reload(), 150);
   });
 
   socket.on('player-left', () => {
