@@ -39,6 +39,7 @@
   const gameoverResult = el('gameoverResult');
   const gameoverScore = el('gameoverScore');
   const btnRematch = el('btnRematch');
+  const btnBackHome = el('btnBackHome');
 
   let role = null; // 'p1' | 'p2'
   let localDetector = null;
@@ -668,12 +669,18 @@
     socket.emit('ready');
   });
 
-  btnRematch.addEventListener('click', () => socket.emit('rematch'));
+  btnRematch.addEventListener('click', () => {
+    playSound('click1');
+    socket.emit('rematch');
+  });
 
   // Sai do jogo e volta ao ecrã inicial. Um reload simples garante que a
   // câmara/WebRTC/socket ficam todos bem largados, sem ter de desfazer à
   // mão cada estado (peer connection, streams, sala, pontuação, etc.).
-  el('btnBackHome').addEventListener('click', () => location.reload());
+  btnBackHome.addEventListener('click', () => {
+    playSound('click4');
+    location.reload();
+  });
 
   socket.on('player-left', () => {
     hint.textContent = 'O outro jogador desligou-se.';
