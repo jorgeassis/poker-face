@@ -55,9 +55,12 @@
 
   // Técnica FLIP: mede a posição antes/depois de uma mudança de layout e anima
   // a diferença, para elementos vizinhos deslizarem suavemente em vez de saltar.
-  // Com { fadeOut: true } o elemento continua a deslizar/desfocar, mas também
-  // desaparece (com um pequeno abanão), em vez de ficar cortado quando deixa de
-  // haver espaço para ele.
+  // Com { fadeOut: true } o elemento sobe exatamente à mesma distância/
+  // velocidade que o resto da coluna (mesmo deltaY, mesma transição de
+  // transform), só que ao mesmo tempo vai desaparecendo e desfocando ao
+  // longo de todo o movimento -- sem rodar/encolher, só um translateY puro,
+  // para parecer que sobe "a par" do título em vez de passar de uma posição
+  // para a outra.
   function slideToNewPosition(el, firstRect, opts = {}) {
     // Com deltaY explícito (ex: o logo, que já saiu do fluxo e por isso não
     // tem uma posição "natural" própria para medir), usa-se esse valor em
@@ -72,21 +75,14 @@
     const baseFilter = restFilter === 'none' ? '' : restFilter;
     const duration = opts.duration || 1100;
 
-    // Quando desaparece (ex: o logo ao criar sala), o desfoque/opacidade só
-    // começam a meio do movimento -- primeiro acompanha a subida do título
-    // quase inteiro, só depois é que se desfaz, em vez de tudo ao mesmo
-    // tempo (o que parecia ficar parado só a desfocar).
-    const fadeDelay = opts.fadeOut ? Math.round(duration * 0.45) : 0;
-    const fadeDuration = duration - fadeDelay;
-
     el.style.transition = 'none';
-    el.style.transform = `translateY(${deltaY}px)${opts.fadeOut ? ' rotate(-8deg) scale(0.82)' : ''}`;
+    el.style.transform = `translateY(${deltaY}px)`;
     if (!opts.noBlur) el.style.filter = `blur(6px)${baseFilter ? ' ' + baseFilter : ''}`;
     if (opts.fadeOut) el.style.opacity = '1';
     el.getBoundingClientRect(); // força reflow antes de ligar a transição
 
     requestAnimationFrame(() => {
-      el.style.transition = `transform ${duration}ms cubic-bezier(0.22, 0.61, 0.36, 1)${opts.noBlur ? '' : `, filter ${duration}ms ease`}${opts.fadeOut ? `, opacity ${fadeDuration}ms ease ${fadeDelay}ms` : ''}`;
+      el.style.transition = `transform ${duration}ms cubic-bezier(0.22, 0.61, 0.36, 1)${opts.noBlur ? '' : `, filter ${duration}ms ease`}${opts.fadeOut ? `, opacity ${duration}ms ease` : ''}`;
       el.style.transform = '';
       if (!opts.noBlur) el.style.filter = `blur(0px)${baseFilter ? ' ' + baseFilter : ''}`;
       if (opts.fadeOut) el.style.opacity = '0';
