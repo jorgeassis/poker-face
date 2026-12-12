@@ -342,10 +342,24 @@
     titleMask.classList.remove('show-home');
     titleMask.classList.remove('menu-open');
 
+    // Se o logo/tagline tinham desaparecido (fadeOut ao criar uma sala, ver
+    // btnCreate) e ainda não tinham voltado a aparecer (ex: foi direto ao
+    // Home sem passar por "Entrar numa sala"/revertRoomCard), ficavam
+    // escondidos para sempre -- nunca mais voltavam a aparecer. Em vez de
+    // entrarem no FLIP normal (não faz sentido medir a posição de um
+    // elemento que não está visível), repõem-se aqui com a mesma entrada
+    // (fade + desfoque a subir) usada em revertRoomCard().
+    const logoWasHidden = logo.hidden;
+    const taglineWasHidden = tagline.hidden;
+    if (logoWasHidden) logo.hidden = false;
+    if (taglineWasHidden) tagline.hidden = false;
+
     // O logo/título/tagline deslizam (sem desfoque, só a posição muda) da
     // posição atual para a de repouso do ecrã inicial -- mede-se antes de
     // qualquer mudança, tal como no resto do FLIP usado no site.
-    const flipEls = childrenExcept(lobby, [startScreen, menuScreen]);
+    const flipEls = childrenExcept(lobby, [startScreen, menuScreen])
+      .filter((e) => (e === logo ? !logoWasHidden : true))
+      .filter((e) => (e === tagline ? !taglineWasHidden : true));
     const firstRects = flipEls.map((e) => e.getBoundingClientRect());
 
     // O menuScreen fica pinado exatamente onde estava no ecrã (fixed), para
@@ -366,6 +380,17 @@
     startScreen.hidden = false;
 
     flipEls.forEach((e, i) => slideToNewPosition(e, firstRects[i], { duration: HOME_TRANSITION_MS, noBlur: true }));
+
+    if (logoWasHidden) {
+      logo.classList.remove('logo-swoosh-in');
+      void logo.offsetWidth;
+      logo.classList.add('logo-swoosh-in');
+    }
+    if (taglineWasHidden) {
+      tagline.classList.remove('fade-up-in');
+      void tagline.offsetWidth;
+      tagline.classList.add('fade-up-in');
+    }
 
     const visibleCards = [createCard, joinCard, ...(roomCard.hidden ? [] : [roomCard])];
     visibleCards.forEach((card) => {
