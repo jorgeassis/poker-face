@@ -225,6 +225,46 @@ button {
   }
 }
 
+/* Volta ao início a partir do menu 1v1: os balões caem e desfocam, os
+   botões 1v1/Sobre entram de cima a focar -- tudo rápido e em sincronia
+   com o logo/título a descerem (ver goHome() em main.js). */
+.lobby-card.fall-out {
+  animation: cardFallOut 0.45s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes cardFallOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(50px) scale(0.94);
+    filter: blur(14px);
+  }
+}
+
+.fall-in {
+  animation: btnFallIn 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes btnFallIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-40px);
+    filter: blur(10px);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0px);
+  }
+}
+
 /* Entrada do logo: tanto na primeira vez que o site aparece como quando
    reaparece depois de "A tua sala" deixar de ser mostrada. */
 .logo-swoosh-in {

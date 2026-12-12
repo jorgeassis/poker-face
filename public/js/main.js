@@ -70,6 +70,7 @@
     // estrutura nos dois lados da transição e conseguir interpolar o blur.
     const restFilter = getComputedStyle(el).filter;
     const baseFilter = restFilter === 'none' ? '' : restFilter;
+    const duration = opts.duration || 1100;
 
     el.style.transition = 'none';
     el.style.transform = `translateY(${deltaY}px)${opts.fadeOut ? ' rotate(-8deg) scale(0.82)' : ''}`;
@@ -78,7 +79,7 @@
     el.getBoundingClientRect(); // força reflow antes de ligar a transição
 
     requestAnimationFrame(() => {
-      el.style.transition = `transform 1.1s cubic-bezier(0.22, 0.61, 0.36, 1), filter 1.1s ease${opts.fadeOut ? ', opacity 1.1s ease' : ''}`;
+      el.style.transition = `transform ${duration}ms cubic-bezier(0.22, 0.61, 0.36, 1), filter ${duration}ms ease${opts.fadeOut ? `, opacity ${duration}ms ease` : ''}`;
       el.style.transform = '';
       el.style.filter = `blur(0px)${baseFilter ? ' ' + baseFilter : ''}`;
       if (opts.fadeOut) el.style.opacity = '0';
@@ -176,6 +177,7 @@
     if (e.target.classList.contains('swoosh-in')) e.target.classList.remove('swoosh-in');
     if (e.target.classList.contains('fade-up-in')) e.target.classList.remove('fade-up-in');
     if (e.target.classList.contains('logo-swoosh-in')) e.target.classList.remove('logo-swoosh-in');
+    if (e.target.classList.contains('fall-in')) e.target.classList.remove('fall-in');
   });
 
   // ---------- Arranque / "a acordar o servidor" ----------
@@ -302,33 +304,69 @@
   // Volta do menu "criar sala / entrar numa sala" para o ecrã inicial, com
   // os balões a desaparecerem e o logo/título/tagline a descerem de volta
   // à posição inicial, em vez de um reload que corta tudo de repente.
+  const HOME_TRANSITION_MS = 450;
+
   function goHome() {
     // como se o rato tivesse saído: o título volta já a "POKER FACE" antes
     // de o resto da transição começar.
     titleMask.classList.remove('show-home');
 
     const visibleCards = [createCard, joinCard, ...(roomCard.hidden ? [] : [roomCard])];
-    let pending = visibleCards.length;
 
-    function afterCardsOut() {
-      animateReflow(childrenExcept(lobby, [startScreen, menuScreen]), () => {
+    // Cada balão visível sai "pinado" na posição exata do ecrã (fixed) e
+    // tirado do menuScreen, para poder continuar a cair/desfocar por cima,
+    // independente do menuScreen desaparecer já a seguir -- tudo ao mesmo
+    // tempo, em vez de esperar pelos balões para só depois mexer no resto.
+    visibleCards.forEach((card) => {
+      const r = card.getBoundingClientRect();
+      const originalNextSibling = card.nextSibling;
+      document.body.appendChild(card);
+
+      card.style.position = 'fixed';
+      card.style.left = `${r.left}px`;
+      card.style.top = `${r.top}px`;
+      card.style.width = `${r.width}px`;
+      card.style.margin = '0';
+      card.style.zIndex = '40';
+
+      card.classList.remove('fall-out');
+      void card.offsetWidth;
+      card.classList.add('fall-out');
+
+      card.addEventListener(
+        'animationend',
+        () => {
+          // só "A tua sala" começa escondida por omissão; criar/entrar
+          // ficam sempre visíveis dentro do menuScreen (que esconde tudo).
+          if (card === roomCard) card.hidden = true;
+          card.classList.remove('fall-out');
+          card.style.position = '';
+          card.style.left = '';
+          card.style.top = '';
+          card.style.width = '';
+          card.style.margin = '';
+          card.style.zIndex = '';
+          menuScreen.insertBefore(card, originalNextSibling);
+        },
+        { once: true }
+      );
+    });
+
+    animateReflow(
+      childrenExcept(lobby, [startScreen, menuScreen]).map((e) => [e, { duration: HOME_TRANSITION_MS }]),
+      () => {
         menuScreen.hidden = true;
-        roomCard.hidden = true;
         startScreen.hidden = false;
-      });
-      titleMask.classList.remove('menu-open');
-      [btn1v1, btnAbout].forEach((e) => {
-        e.classList.remove('fade-up-in');
-        void e.offsetWidth;
-        e.classList.add('fade-up-in');
-      });
-    }
+      }
+    );
 
-    if (pending === 0) { afterCardsOut(); return; }
-    visibleCards.forEach((card) => playGlassSwooshOut(card, () => {
-      pending -= 1;
-      if (pending === 0) afterCardsOut();
-    }));
+    titleMask.classList.remove('menu-open');
+
+    [btn1v1, btnAbout].forEach((e) => {
+      e.classList.remove('fall-in');
+      void e.offsetWidth;
+      e.classList.add('fall-in');
+    });
   }
 
   el('btnAbout').addEventListener('click', () => {
