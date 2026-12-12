@@ -311,7 +311,7 @@
   // HTML), à espera dos próximos jogos.
   const SUIT_SWOOSH_OUT_MS = 320;
   suitDiamonds.addEventListener('click', () => {
-    playSound('click1');
+    playSound('click2');
     const suitButtons = Array.from(gamesScreen.querySelectorAll('.suit-btn'));
     // Saída rápida própria (ver .suit-btn.swoosh-out-fast no CSS) -- o
     // balão "A tua sala" usa 1.3s, mas aqui tem de ser bem mais curto para

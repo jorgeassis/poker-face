@@ -163,9 +163,12 @@ button {
 }
 
 /* Os 4 naipes têm de parecer sempre iguais -- não há nada a distinguir
-   visualmente os que ainda não têm jogo (ver suitDiamonds em main.js). */
+   visualmente os que ainda não têm jogo (ver suitDiamonds em main.js).
+   --hover-scale (ver @keyframes glassSwoosh) é o que faz isto resultar
+   mesmo durante a animação de entrada da grelha, não só em repouso. */
 .suit-btn:hover {
-  transform: scale(1.04);
+  --hover-scale: 1.04;
+  transform: scale(var(--hover-scale));
 }
 
 .suit-icon {
@@ -248,10 +251,14 @@ button {
   animation: glassSwoosh 1.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* --hover-scale (com fallback 1) deixa o rato continuar a aumentar o
+   balão mesmo a meio desta animação -- uma propriedade custom é "viva":
+   o transform da keyframe lê o valor atual em cada frame, ao contrário de
+   uma regra :hover normal, que uma animação em curso ignora por completo. */
 @keyframes glassSwoosh {
   0% {
     opacity: 0;
-    transform: translateY(-60px) scale(0.9);
+    transform: translateY(-60px) scale(calc(0.9 * var(--hover-scale, 1)));
     filter: blur(14px);
     backdrop-filter: blur(0px) saturate(100%);
     -webkit-backdrop-filter: blur(0px) saturate(100%);
@@ -262,7 +269,7 @@ button {
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0) scale(var(--hover-scale, 1));
     filter: blur(0px);
     backdrop-filter: blur(22px) saturate(180%);
     -webkit-backdrop-filter: blur(22px) saturate(180%);
