@@ -305,7 +305,7 @@
   // os balões a desaparecerem e o logo/título/tagline a descerem de volta
   // à posição inicial, em vez de um reload que corta tudo de repente.
   const HOME_TRANSITION_MS = 700;
-  const HOME_BUTTONS_DELAY_MS = 320;
+  const HOME_BUTTONS_DELAY_MS = 170;
 
   function goHome() {
     // como se o rato tivesse saído: o título volta já a "POKER FACE" antes
