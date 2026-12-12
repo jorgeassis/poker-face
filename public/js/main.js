@@ -691,7 +691,11 @@
   });
 
   socket.on('player-left', () => {
-    hint.textContent = 'O outro jogador desligou-se.';
+    hint.textContent = 'The other player disconnected. Going back home…';
+    // Não dá para continuar a jogar sozinho -- volta-se para a casa
+    // automaticamente, tal como no botão "Back to Home" (reload simples,
+    // para largar bem a câmara/WebRTC/socket).
+    setTimeout(() => location.reload(), 1500);
   });
 
 })();
