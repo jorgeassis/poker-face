@@ -72,6 +72,13 @@
     const baseFilter = restFilter === 'none' ? '' : restFilter;
     const duration = opts.duration || 1100;
 
+    // Quando desaparece (ex: o logo ao criar sala), o desfoque/opacidade só
+    // começam a meio do movimento -- primeiro acompanha a subida do título
+    // quase inteiro, só depois é que se desfaz, em vez de tudo ao mesmo
+    // tempo (o que parecia ficar parado só a desfocar).
+    const fadeDelay = opts.fadeOut ? Math.round(duration * 0.45) : 0;
+    const fadeDuration = duration - fadeDelay;
+
     el.style.transition = 'none';
     el.style.transform = `translateY(${deltaY}px)${opts.fadeOut ? ' rotate(-8deg) scale(0.82)' : ''}`;
     if (!opts.noBlur) el.style.filter = `blur(6px)${baseFilter ? ' ' + baseFilter : ''}`;
@@ -79,7 +86,7 @@
     el.getBoundingClientRect(); // força reflow antes de ligar a transição
 
     requestAnimationFrame(() => {
-      el.style.transition = `transform ${duration}ms cubic-bezier(0.22, 0.61, 0.36, 1)${opts.noBlur ? '' : `, filter ${duration}ms ease`}${opts.fadeOut ? `, opacity ${duration}ms ease` : ''}`;
+      el.style.transition = `transform ${duration}ms cubic-bezier(0.22, 0.61, 0.36, 1)${opts.noBlur ? '' : `, filter ${duration}ms ease`}${opts.fadeOut ? `, opacity ${fadeDuration}ms ease ${fadeDelay}ms` : ''}`;
       el.style.transform = '';
       if (!opts.noBlur) el.style.filter = `blur(0px)${baseFilter ? ' ' + baseFilter : ''}`;
       if (opts.fadeOut) el.style.opacity = '0';
