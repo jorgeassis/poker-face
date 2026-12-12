@@ -307,62 +307,70 @@
   });
 
   // Só os ouros têm jogo implementado (o de fazer o outro rir, que já
-  // existe) -- os outros 3 naipes ficam só visíveis para já (disabled no
-  // HTML), à espera dos próximos jogos.
+  // existe) -- os outros 3 naipes mostram a mesma mecânica de seleção e
+  // "Coming soon", mas um 2º clique neles não leva a lado nenhum, à espera
+  // dos próximos jogos.
   const SUIT_SWOOSH_OUT_MS = 320;
   const suitButtons = Array.from(gamesScreen.querySelectorAll('.suit-btn'));
-  const otherSuitButtons = suitButtons.filter((btn) => btn !== suitDiamonds);
-  let suitDiamondsSelected = false;
+  let selectedSuitBtn = null;
 
-  // 1º clique: só destaca o escolhido (cresce um pouco, nome do jogo sobe
+  // 1º clique num naipe: só o destaca (cresce um pouco, nome do jogo sobe
   // do fundo do balão) e esbate os outros 3 (encolhem e escurecem), para
   // confirmar antes de entrar mesmo no jogo -- fica à espera de um 2º
   // clique (ver .suit-btn.selected/.dimmed no CSS).
-  function selectSuitDiamonds() {
-    suitDiamondsSelected = true;
-    suitDiamonds.classList.add('selected');
-    otherSuitButtons.forEach((btn) => btn.classList.add('dimmed'));
+  function selectSuit(btn) {
+    selectedSuitBtn = btn;
+    btn.classList.add('selected');
+    suitButtons.forEach((b) => { if (b !== btn) b.classList.add('dimmed'); });
   }
 
   // Clicar fora do balão enquanto está destacado desiste da escolha e
   // repõe os 4 naipes todos iguais, sem avançar para o Create/Join Room.
-  function deselectSuitDiamonds() {
-    suitDiamondsSelected = false;
-    suitDiamonds.classList.remove('selected');
-    otherSuitButtons.forEach((btn) => btn.classList.remove('dimmed'));
+  function deselectSuit() {
+    if (!selectedSuitBtn) return;
+    selectedSuitBtn.classList.remove('selected');
+    suitButtons.forEach((b) => b.classList.remove('dimmed'));
+    selectedSuitBtn = null;
   }
 
-  suitDiamonds.addEventListener('click', () => {
-    playSound('click2');
-    if (!suitDiamondsSelected) {
-      selectSuitDiamonds();
-      return;
-    }
+  suitButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (selectedSuitBtn === btn) {
+        // 2º clique (já selecionado): só os ouros têm para onde ir --
+        // confirma e segue para o Create/Join Room, com a mesma saída
+        // rápida de sempre (ver .suit-btn.swoosh-out-fast no CSS): o balão
+        // "A tua sala" usa 1.3s, mas aqui tem de ser bem mais curto para o
+        // Create/Join Room entrar quase de imediato a seguir.
+        if (btn !== suitDiamonds) return;
+        playSound('click3');
+        deselectSuit();
+        suitButtons.forEach((b) => {
+          b.classList.remove('swoosh-out-fast');
+          void b.offsetWidth;
+          b.classList.add('swoosh-out-fast');
+        });
+        setTimeout(() => {
+          animateReflow(childrenExcept(lobby, [startScreen, gamesScreen, menuScreen]), () => {
+            gamesScreen.hidden = true;
+            menuScreen.hidden = false;
+          });
+          suitButtons.forEach((b) => b.classList.remove('swoosh-out-fast'));
+          playGlassSwoosh(createCard);
+          playGlassSwoosh(joinCard);
+        }, SUIT_SWOOSH_OUT_MS);
+        return;
+      }
 
-    // 2º clique (já selecionado): confirma e segue para o Create/Join
-    // Room, com a mesma saída rápida de sempre (ver .suit-btn.swoosh-out-fast
-    // no CSS) -- o balão "A tua sala" usa 1.3s, mas aqui tem de ser bem
-    // mais curto para o Create/Join Room entrar quase de imediato a seguir.
-    deselectSuitDiamonds();
-    suitButtons.forEach((btn) => {
-      btn.classList.remove('swoosh-out-fast');
-      void btn.offsetWidth;
-      btn.classList.add('swoosh-out-fast');
+      playSound('click2');
+      if (selectedSuitBtn) deselectSuit();
+      selectSuit(btn);
     });
-    setTimeout(() => {
-      animateReflow(childrenExcept(lobby, [startScreen, gamesScreen, menuScreen]), () => {
-        gamesScreen.hidden = true;
-        menuScreen.hidden = false;
-      });
-      suitButtons.forEach((btn) => btn.classList.remove('swoosh-out-fast'));
-      playGlassSwoosh(createCard);
-      playGlassSwoosh(joinCard);
-    }, SUIT_SWOOSH_OUT_MS);
   });
 
   document.addEventListener('click', (e) => {
-    if (suitDiamondsSelected && !suitDiamonds.contains(e.target)) {
-      deselectSuitDiamonds();
+    if (selectedSuitBtn && !selectedSuitBtn.contains(e.target)) {
+      playSound('click2');
+      deselectSuit();
     }
   });
 
