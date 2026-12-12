@@ -12,8 +12,21 @@
   const startScreen = el('startScreen');
   const gamesScreen = el('gamesScreen');
   const suitDiamonds = el('suitDiamonds');
+  const suitSpades = el('suitSpades');
   const menuScreen = el('menuScreen');
   const game = el('game');
+  const suitcaseGame = el('suitcaseGame');
+  const suitcaseScore = el('suitcaseScore');
+  const suitcaseRoundInfo = el('suitcaseRoundInfo');
+  const suitcaseStage = el('suitcaseStage');
+  const suitcaseCamOther = el('suitcaseCamOther');
+  const suitcaseVideoOther = el('suitcaseVideoOther');
+  const suitcaseGrid = el('suitcaseGrid');
+  const suitcaseButtons = Array.from(suitcaseGrid.querySelectorAll('.suitcase-btn'));
+  const suitcaseHint = el('suitcaseHint');
+  const suitcaseDecide = el('suitcaseDecide');
+  const btnSuitcaseKeep = el('btnSuitcaseKeep');
+  const btnSuitcaseTrade = el('btnSuitcaseTrade');
   const roomCard = el('roomCard');
   const roomCodeDisplay = el('roomCodeDisplay');
   const lobbyStatus = el('lobbyStatus');
@@ -44,6 +57,7 @@
   const btnBackHome = el('btnBackHome');
 
   let role = null; // 'p1' | 'p2'
+  let gameMode = 'laugh'; // 'laugh' | 'suitcase' -- qual jogo escolhemos no ecrã de naipes
   let localDetector = null;
   let peer = null;
 
@@ -306,10 +320,14 @@
     Array.from(gamesScreen.querySelectorAll('.suit-btn')).forEach(playGlassSwoosh);
   });
 
-  // Só os ouros têm jogo implementado (o de fazer o outro rir, que já
-  // existe) -- os outros 3 naipes mostram a mesma mecânica de seleção e
+  // Ouros e espadas já têm jogo implementado (o de fazer o outro rir, e o
+  // das malas) -- paus e copas mostram a mesma mecânica de seleção e
   // "Coming soon", mas um 2º clique neles não leva a lado nenhum, à espera
   // dos próximos jogos.
+  const suitGameModes = {
+    [suitDiamonds.id]: 'laugh',
+    [suitSpades.id]: 'suitcase',
+  };
   const SUIT_SWOOSH_OUT_MS = 320;
   const suitButtons = Array.from(gamesScreen.querySelectorAll('.suit-btn'));
   let selectedSuitBtn = null;
@@ -336,12 +354,14 @@
   suitButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       if (selectedSuitBtn === btn) {
-        // 2º clique (já selecionado): só os ouros têm para onde ir --
+        // 2º clique (já selecionado): só ouros e espadas têm para onde ir --
         // confirma e segue para o Create/Join Room, com a mesma saída
         // rápida de sempre (ver .suit-btn.swoosh-out-fast no CSS): o balão
         // "A tua sala" usa 1.3s, mas aqui tem de ser bem mais curto para o
         // Create/Join Room entrar quase de imediato a seguir.
-        if (btn !== suitDiamonds) return;
+        const chosenMode = suitGameModes[btn.id];
+        if (!chosenMode) return;
+        gameMode = chosenMode;
         playSound('click3');
         deselectSuit();
         suitButtons.forEach((b) => {
@@ -513,9 +533,10 @@
   el('btnCreate').addEventListener('click', () => {
     playSound('click3');
     showError('');
-    socket.emit('create-room', {}, (res) => {
+    socket.emit('create-room', { gameType: gameMode }, (res) => {
       if (!res.ok) return showError(res.error || 'Could not create the room.');
       role = res.role;
+      gameMode = res.gameType;
 
       if (roomCard.hidden) {
         // Tanto o logo como a tagline ("You laugh, you lose.") deixam de
@@ -599,6 +620,7 @@
     socket.emit('join-room', { code }, (res) => {
       if (!res.ok) return showError(res.error || 'Could not join the room.');
       role = res.role;
+      gameMode = res.gameType;
       revertRoomCard();
     });
   });
@@ -611,8 +633,29 @@
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } },
-        audio: false,
+        // O Suitcase Game precisa mesmo de ouvir o outro (perguntas/
+        // respostas em voz alta), ao contrário do "Try not to laugh", que
+        // só precisa da imagem.
+        audio: gameMode === 'suitcase',
       });
+
+      if (gameMode === 'suitcase') {
+        lobby.hidden = true;
+        suitcaseGame.hidden = false;
+        suitcaseHint.textContent = 'Connecting to the other phone…';
+
+        peer = new PeerLink(socket, {
+          isCaller: role === 'p1',
+          localStream: stream,
+          onRemoteStream: (remoteStream) => {
+            suitcaseVideoOther.srcObject = remoteStream;
+            suitcaseHint.textContent = 'Connected! Getting the game ready…';
+            socket.emit('ready');
+          },
+        });
+        await peer.start();
+        return;
+      }
 
       const localVideo = myVideo();
       localVideo.srcObject = stream;
@@ -711,6 +754,80 @@
     if (state.phase === 'ended') showGameOver(state.winner, state.score);
   });
 
+  // ---------- Suitcase Game ----------
+  let suitcaseDecideTimer = null;
+
+  socket.on('suitcase-reveal', ({ index, content }) => {
+    // Só chega a este socket quando é a nossa vez de escolher -- o outro
+    // jogador nunca recebe este evento, por isso a mala dele nunca abre
+    // com a cor do conteúdo (ver pickSuitcase no servidor).
+    suitcaseButtons[index].classList.add('opened', `content-${content}`);
+  });
+
+  socket.on('suitcase-state', (state) => {
+    if (state.phase !== 'playing' && state.phase !== 'ended') return;
+
+    const amChooser = role === state.chooserRole;
+    suitcaseStage.classList.toggle('am-chooser', amChooser);
+    suitcaseStage.classList.toggle('am-asker', !amChooser);
+
+    suitcaseScore.textContent = `${state.score.p1} - ${state.score.p2}`;
+    suitcaseRoundInfo.textContent = `Round ${state.round}`;
+
+    if (state.lastResult) {
+      const { index, content, holder } = state.lastResult;
+      suitcaseButtons[index].classList.add('opened', `content-${content}`);
+    }
+
+    suitcaseButtons.forEach((btn, i) => {
+      btn.classList.toggle('picked', state.pickedIndex === i);
+      btn.classList.toggle('locked', state.opened[i] || state.pickedIndex != null || !amChooser);
+    });
+
+    clearTimeout(suitcaseDecideTimer);
+    if (amChooser || state.pickedIndex == null) {
+      suitcaseDecide.hidden = true;
+    } else {
+      const msLeft = state.decideReadyAt - Date.now();
+      if (msLeft <= 0) {
+        suitcaseDecide.hidden = false;
+      } else {
+        suitcaseDecide.hidden = true;
+        suitcaseDecideTimer = setTimeout(() => { suitcaseDecide.hidden = false; }, msLeft);
+      }
+    }
+
+    if (state.pickedIndex == null) {
+      suitcaseHint.textContent = amChooser
+        ? 'Pick a suitcase.'
+        : 'Waiting for them to pick a suitcase…';
+    } else {
+      suitcaseHint.textContent = amChooser
+        ? 'Answer their questions…'
+        : 'Ask your questions, then decide.';
+    }
+
+    if (state.phase === 'ended') showGameOver(state.winner, state.score);
+  });
+
+  suitcaseButtons.forEach((btn, i) => {
+    btn.addEventListener('click', () => {
+      if (btn.classList.contains('locked')) return;
+      playSound('click2');
+      socket.emit('suitcase-pick', { index: i });
+    });
+  });
+
+  btnSuitcaseKeep.addEventListener('click', () => {
+    playSound('click2');
+    socket.emit('suitcase-decide', { trade: false });
+  });
+
+  btnSuitcaseTrade.addEventListener('click', () => {
+    playSound('click3');
+    socket.emit('suitcase-decide', { trade: true });
+  });
+
   function showGameOver(winner, score) {
     const won = (role === 'p1' && winner === 1) || (role === 'p2' && winner === 2);
     gameoverResult.textContent = winner === 'draw' ? 'DRAW' : won ? 'YOU WON' : 'YOU LOST';
@@ -742,11 +859,19 @@
       e.classList.remove('fade-up-in');
       e.classList.add('entrance-hidden');
     });
-    barFillP1.style.width = '50%';
-    barFillP2.style.width = '50%';
-    gameTimer.textContent = '1:00';
-    gameTimer.classList.remove('urgent');
-    hint.textContent = 'A aguardar o outro jogador…';
+    if (gameMode === 'suitcase') {
+      suitcaseButtons.forEach((b) => {
+        b.classList.remove('opened', 'picked', 'locked', 'content-jackpot', 'content-poison', 'content-empty');
+      });
+      suitcaseDecide.hidden = true;
+      suitcaseHint.textContent = 'Waiting for the other player…';
+    } else {
+      barFillP1.style.width = '50%';
+      barFillP2.style.width = '50%';
+      gameTimer.textContent = '1:00';
+      gameTimer.classList.remove('urgent');
+      hint.textContent = 'A aguardar o outro jogador…';
+    }
     socket.emit('ready');
   });
 
@@ -766,7 +891,9 @@
   });
 
   socket.on('player-left', () => {
-    hint.textContent = 'The other player disconnected. Going back home…';
+    const msg = 'The other player disconnected. Going back home…';
+    if (gameMode === 'suitcase') suitcaseHint.textContent = msg;
+    else hint.textContent = msg;
     // Não dá para continuar a jogar sozinho -- volta-se para a casa
     // automaticamente, tal como no botão "Back to Home" (reload simples,
     // para largar bem a câmara/WebRTC/socket).

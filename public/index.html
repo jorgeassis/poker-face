@@ -64,7 +64,7 @@
         </button>
         <button class="suit-btn" id="suitSpades" data-suit="spades">
           <span class="suit-icon suit-icon-spades"></span>
-          <span class="suit-label">Coming soon</span>
+          <span class="suit-label">The Suitcase Game</span>
         </button>
       </div>
     </div>
@@ -88,6 +88,64 @@
       </div>
 
       <div class="lobby-error" id="lobbyError"></div>
+    </div>
+  </div>
+
+  <div id="suitcaseGame" hidden>
+    <div class="suitcase-topbar">
+      <div class="suitcase-score" id="suitcaseScore">0 - 0</div>
+      <div class="suitcase-round" id="suitcaseRoundInfo">Round 1</div>
+    </div>
+
+    <div class="suitcase-stage" id="suitcaseStage">
+      <div class="suitcase-cam" id="suitcaseCamOther">
+        <video id="suitcaseVideoOther" autoplay playsinline></video>
+      </div>
+
+      <div class="suitcase-grid" id="suitcaseGrid">
+        <button class="suitcase-btn" data-index="0">
+          <div class="suitcase-lid"></div>
+          <div class="suitcase-base"></div>
+          <div class="suitcase-handle"></div>
+          <div class="suitcase-glow"></div>
+          <span class="suitcase-number">1</span>
+        </button>
+        <button class="suitcase-btn" data-index="1">
+          <div class="suitcase-lid"></div>
+          <div class="suitcase-base"></div>
+          <div class="suitcase-handle"></div>
+          <div class="suitcase-glow"></div>
+          <span class="suitcase-number">2</span>
+        </button>
+        <button class="suitcase-btn" data-index="2">
+          <div class="suitcase-lid"></div>
+          <div class="suitcase-base"></div>
+          <div class="suitcase-handle"></div>
+          <div class="suitcase-glow"></div>
+          <span class="suitcase-number">3</span>
+        </button>
+        <button class="suitcase-btn" data-index="3">
+          <div class="suitcase-lid"></div>
+          <div class="suitcase-base"></div>
+          <div class="suitcase-handle"></div>
+          <div class="suitcase-glow"></div>
+          <span class="suitcase-number">4</span>
+        </button>
+        <button class="suitcase-btn" data-index="4">
+          <div class="suitcase-lid"></div>
+          <div class="suitcase-base"></div>
+          <div class="suitcase-handle"></div>
+          <div class="suitcase-glow"></div>
+          <span class="suitcase-number">5</span>
+        </button>
+      </div>
+
+      <div class="suitcase-hint" id="suitcaseHint"></div>
+
+      <div class="suitcase-decide" id="suitcaseDecide" hidden>
+        <button class="btn btn-secondary" id="btnSuitcaseKeep">Let them keep it</button>
+        <button class="btn btn-primary" id="btnSuitcaseTrade">Trade</button>
+      </div>
     </div>
   </div>
 

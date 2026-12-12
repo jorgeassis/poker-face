@@ -31,9 +31,21 @@ function makeRoomCode() {
   return code;
 }
 
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const SUITCASE_DECIDE_DELAY_MS = 10000; // janela mínima de perguntas antes de se poder decidir
+
 class Room {
-  constructor(code) {
+  constructor(code, gameType) {
     this.code = code;
+    this.gameType = gameType === 'suitcase' ? 'suitcase' : 'laugh';
     this.sockets = { p1: null, p2: null };
     this.ready = { p1: false, p2: false };
     this.laughing = { p1: false, p2: false };
@@ -46,6 +58,7 @@ class Room {
     this.winner = null;
     this.interval = null;
     this.score = { p1: 0, p2: 0 }; // vitórias acumuladas nesta sala (entre revanches)
+    this.suit = null; // estado do Suitcase Game, só preenchido quando gameType === 'suitcase'
   }
 
   other(role) {
@@ -85,6 +98,7 @@ class Room {
   }
 
   startGame() {
+    if (this.gameType === 'suitcase') return this.startSuitcaseGame();
     this.phase = 'playing';
     this.balance = 50;
     this.turn = 1;
@@ -142,6 +156,87 @@ class Room {
     this.broadcast('state', this.publicState());
   }
 
+  // ---------- Suitcase Game ----------
+  // 5 malas: 1 cheque de $1M, 1 veneno, 3 vazias. Quem escolhe vê o conteúdo
+  // só para si (ver pickSuitcase); o outro só decide se troca de mala com
+  // ele ou se o deixa ficar, sem saber o que está lá dentro.
+  startSuitcaseGame() {
+    this.phase = 'playing';
+    this.winner = null;
+    this.suit = {
+      contents: shuffle(['jackpot', 'poison', 'empty', 'empty', 'empty']),
+      opened: [false, false, false, false, false],
+      chooserRole: 'p1',
+      round: 1,
+      pickedIndex: null,
+      decideReadyAt: 0,
+      lastResult: null,
+    };
+    this.broadcastSuitcaseState();
+  }
+
+  pickSuitcase(role, index) {
+    const s = this.suit;
+    if (!s || this.gameType !== 'suitcase' || this.phase !== 'playing') return;
+    if (role !== s.chooserRole) return;
+    if (s.pickedIndex != null) return;
+    if (!Number.isInteger(index) || index < 0 || index > 4 || s.opened[index]) return;
+
+    s.pickedIndex = index;
+    s.decideReadyAt = Date.now() + SUITCASE_DECIDE_DELAY_MS;
+    const chooserSocket = this.sockets[s.chooserRole];
+    if (chooserSocket) chooserSocket.emit('suitcase-reveal', { index, content: s.contents[index] });
+    this.broadcastSuitcaseState();
+  }
+
+  decideSuitcase(role, trade) {
+    const s = this.suit;
+    if (!s || this.gameType !== 'suitcase' || this.phase !== 'playing') return;
+    const askerRole = this.other(s.chooserRole);
+    if (role !== askerRole) return;
+    if (s.pickedIndex == null) return;
+    if (Date.now() < s.decideReadyAt) return;
+
+    const index = s.pickedIndex;
+    const content = s.contents[index];
+    const holder = trade ? askerRole : s.chooserRole;
+    s.opened[index] = true;
+    s.lastResult = { index, content, holder, traded: trade };
+    s.pickedIndex = null;
+
+    if (content === 'poison') {
+      this.phase = 'ended';
+      this.winner = holder === 'p1' ? 2 : 1;
+      this.score[holder === 'p1' ? 'p2' : 'p1'] += 1;
+    } else {
+      if (content === 'jackpot') this.score[holder] += 1;
+      if (s.opened.every(Boolean)) {
+        this.phase = 'ended';
+        this.winner = 'draw';
+      } else {
+        s.chooserRole = askerRole;
+        s.round += 1;
+      }
+    }
+    this.broadcastSuitcaseState();
+  }
+
+  broadcastSuitcaseState() {
+    const s = this.suit;
+    this.broadcast('suitcase-state', {
+      phase: this.phase,
+      round: s.round,
+      chooserRole: s.chooserRole,
+      pickedIndex: s.pickedIndex,
+      opened: s.opened,
+      decideReadyAt: s.decideReadyAt,
+      lastResult: s.lastResult,
+      winner: this.winner,
+      bothConnected: !!(this.sockets.p1 && this.sockets.p2),
+      score: this.score,
+    });
+  }
+
   destroy() {
     if (this.interval) clearInterval(this.interval);
   }
@@ -176,15 +271,15 @@ function registerHandlers(io) {
     socket.data.room = null;
     socket.data.role = null;
 
-    socket.on('create-room', (_payload, cb) => {
+    socket.on('create-room', (payload, cb) => {
       leaveCurrentRoom(socket);
       const code = makeRoomCode();
-      const room = new Room(code);
+      const room = new Room(code, payload && payload.gameType);
       room.sockets.p1 = socket;
       rooms.set(code, room);
       socket.data.room = code;
       socket.data.role = 'p1';
-      cb && cb({ ok: true, code, role: 'p1' });
+      cb && cb({ ok: true, code, role: 'p1', gameType: room.gameType });
     });
 
     socket.on('join-room', ({ code }, cb) => {
@@ -192,7 +287,7 @@ function registerHandlers(io) {
       const room = rooms.get(code);
       if (!room) return cb && cb({ ok: false, error: 'Room not found.' });
       if (room.sockets.p2 === socket) {
-        return cb && cb({ ok: true, code, role: 'p2' }); // já estava nesta sala, clique repetido
+        return cb && cb({ ok: true, code, role: 'p2', gameType: room.gameType }); // já estava nesta sala, clique repetido
       }
       if (room.sockets.p2 && room.sockets.p2.connected) {
         return cb && cb({ ok: false, error: 'Room is already full.' });
@@ -201,9 +296,21 @@ function registerHandlers(io) {
       room.sockets.p2 = socket;
       socket.data.room = code;
       socket.data.role = 'p2';
-      cb && cb({ ok: true, code, role: 'p2' });
+      cb && cb({ ok: true, code, role: 'p2', gameType: room.gameType });
       room.sockets.p1 && room.sockets.p1.emit('player-joined');
       socket.emit('player-joined');
+    });
+
+    socket.on('suitcase-pick', ({ index }) => {
+      const room = rooms.get(socket.data.room);
+      if (!room) return;
+      room.pickSuitcase(socket.data.role, index);
+    });
+
+    socket.on('suitcase-decide', ({ trade }) => {
+      const room = rooms.get(socket.data.room);
+      if (!room) return;
+      room.decideSuitcase(socket.data.role, !!trade);
     });
 
     socket.on('signal', ({ data }) => {
