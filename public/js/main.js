@@ -791,14 +791,11 @@
   function fillRevealContent(content) {
     revealContent.innerHTML = '';
     if (content === 'jackpot') {
-      for (let i = 0; i < 3; i++) {
-        const bill = document.createElement('span');
-        bill.className = 'reveal-content-bill';
-        bill.textContent = '💵';
-        bill.style.setProperty('--dx', `${(i - 1) * 7}px`);
-        bill.style.setProperty('--rot', `${(i - 1) * 8}deg`);
-        revealContent.appendChild(bill);
-      }
+      const img = document.createElement('img');
+      img.className = 'reveal-money-img';
+      img.src = 'images/money.png';
+      img.alt = '';
+      revealContent.appendChild(img);
     } else if (content === 'bomb') {
       const glass = document.createElement('div');
       glass.className = 'reveal-bomb-glass';
@@ -885,11 +882,12 @@
     }, tClose);
   }
 
-  socket.on('suitcase-reveal', ({ index, content }) => {
+  socket.on('suitcase-reveal', ({ content }) => {
     // Só chega a este socket quando é a nossa vez de escolher -- o outro
-    // jogador nunca recebe este evento, por isso a mala dele nunca abre
-    // com a cor do conteúdo (ver pickSuitcase no servidor).
-    suitcaseButtons[index].classList.add('opened', `content-${content}`);
+    // jogador nunca recebe este evento. De propósito não mexemos já no
+    // tile da grelha aqui: isso mostrava um pequeno brilho colorido no
+    // presente mesmo antes do ecrã ficar preto. O tile só é atualizado
+    // mais tarde, via suitcase-state (lastResult), depois de decidido.
     playGiftRevealCinematic(content);
   });
 
